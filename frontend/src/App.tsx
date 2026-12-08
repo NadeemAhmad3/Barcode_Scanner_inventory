@@ -217,21 +217,21 @@ export function App() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-            <div className="flex items-center gap-3">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-3.5">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <MobileMenuButton onClick={() => setMobileMenuOpen(true)} />
               {activePage === 'profile' && (
                 <button
                   type="button"
                   onClick={() => navigateTo('overview')}
                   title="Back to Overview"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
               )}
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                   {headerInfo.title}
                 </h1>
                 <p className="hidden text-xs text-slate-500 sm:block">
@@ -240,14 +240,15 @@ export function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setShowNewProduct(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(5,150,105,0.28)] transition hover:bg-emerald-700 active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(5,150,105,0.28)] transition hover:bg-emerald-700 active:scale-[0.98] sm:px-4"
               >
                 <Plus className="h-4 w-4" />
-                New Product
+                <span className="hidden sm:inline">New Product</span>
+                <span className="sm:hidden">New</span>
               </button>
 
               <div ref={profileMenuRef} className="relative">

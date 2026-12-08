@@ -304,14 +304,14 @@ export function StockOutTab({
             <button
               type="button"
               onClick={() => setShowCamera(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:flex-none"
             >
               <Camera className="h-4 w-4 text-slate-500" />
               Camera
             </button>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 sm:flex-none"
             >
               <Search className="h-4 w-4" />
               Load SKU
@@ -614,8 +614,56 @@ export function StockOutTab({
               No products match this filter.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <>
+              {/* Mobile Card List */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {filteredShelf.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={p.totalQuantity === 0}
+                    onClick={() => {
+                      if (p.totalQuantity > 0) loadProduct(p);
+                    }}
+                    className={`flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition ${
+                      p.totalQuantity > 0 ? 'active:bg-slate-50' : 'opacity-50'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-200/70">
+                        <Package className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-slate-900">{p.name}</div>
+                        <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
+                          {p.barcode ?? 'No barcode'} · {p.activeBatchCount}{' '}
+                          {p.activeBatchCount === 1 ? 'batch' : 'batches'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <span
+                        className={`font-mono-num inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                          p.status === 'OK'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : p.status === 'LOW_STOCK'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-rose-50 text-rose-700'
+                        }`}
+                      >
+                        {p.totalQuantity}
+                      </span>
+                      <div className="font-mono-num mt-1 text-[11px] text-slate-500">
+                        {p.sellingPrice !== null ? `Sell ${p.sellingPrice.toFixed(0)}` : 'No price'}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <tr>
                     <th className="px-5 py-3">Product</th>
@@ -682,7 +730,8 @@ export function StockOutTab({
                   ))}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
           <div className="font-mono-num flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2 text-[11px] text-slate-500">
             <span>Showing {filteredShelf.length} products</span>

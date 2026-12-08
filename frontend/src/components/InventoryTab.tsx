@@ -356,7 +356,145 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Expandable Card List */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {loading ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">
+              Loading inventory...
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">
+              No products match your filter.
+            </div>
+          ) : (
+            filtered.map((p) => {
+              const isExpanded = expandedId === p.id;
+              const batches = batchesByProduct[p.id] ?? [];
+              return (
+                <div key={p.id} className="p-4">
+                  <div
+                    onClick={() => toggleExpand(p.id)}
+                    className="flex cursor-pointer items-start justify-between gap-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ${
+                          p.status === 'OK'
+                            ? 'bg-emerald-50 text-emerald-600 ring-emerald-200/70'
+                            : p.status === 'LOW_STOCK'
+                              ? 'bg-amber-50 text-amber-600 ring-amber-200/70'
+                              : 'bg-rose-50 text-rose-600 ring-rose-200/70'
+                        }`}
+                      >
+                        <Package className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-slate-900">{p.name}</div>
+                        <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
+                          {p.barcode ?? 'No barcode'}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                        p.status === 'OK'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : p.status === 'LOW_STOCK'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-rose-50 text-rose-700'
+                      }`}
+                    >
+                      {p.status === 'OK' ? 'OK' : p.status === 'LOW_STOCK' ? 'Low' : 'Out'}
+                    </span>
+                  </div>
+
+                  <div className="font-mono-num mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-50/80 px-3 py-2 text-[11px]">
+                    <div>
+                      <span className="block text-[10px] text-slate-400">Stock</span>
+                      <span className="font-bold text-slate-900">{p.totalQuantity}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-400">Avg Cost</span>
+                      <span className="font-semibold text-slate-700">
+                        {p.avgUnitCost.toFixed(0)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="block text-[10px] text-slate-400">Value</span>
+                      <span className="font-bold text-slate-900">
+                        {p.totalCostValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(p.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500"
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      )}
+                      {p.activeBatchCount} {p.activeBatchCount === 1 ? 'batch' : 'batches'}
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setLabelProduct(p)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Label
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleArchive(p)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
+                      >
+                        <Archive className="h-3.5 w-3.5" />
+                        Archive
+                      </button>
+                    </div>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+                      {batches.length === 0 ? (
+                        <div className="text-[11px] text-slate-400">No active stock batches.</div>
+                      ) : (
+                        batches.map((b, idx) => (
+                          <div
+                            key={b.id}
+                            className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50/60 px-3 py-2 text-[11px]"
+                          >
+                            <div>
+                              <span className="font-mono-num font-bold text-slate-900">
+                                Cost {b.unitCostPrice.toFixed(2)}
+                              </span>
+                              <span className="ml-2 text-slate-400">
+                                {idx === 0 ? 'Next FIFO' : `Queue #${idx + 1}`}
+                              </span>
+                            </div>
+                            <span className="font-mono-num font-semibold text-emerald-700">
+                              {b.quantityRemaining}/{b.quantityInitial} left
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <tr>

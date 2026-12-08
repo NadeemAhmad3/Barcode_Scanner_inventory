@@ -549,8 +549,89 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
           </form>
         )}
 
-        {/* Movements Table */}
-        <div className="overflow-x-auto">
+        {/* Mobile Ledger Cards */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {loading ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">
+              Loading activity ledger...
+            </div>
+          ) : movements.length === 0 ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">
+              No stock movements match your filter.
+            </div>
+          ) : (
+            movements.map((m) => {
+              const isIn =
+                m.type === 'STOCK_IN' || m.type === 'RETURN' || m.type === 'ADJUSTMENT_IN';
+              const profit =
+                m.type === 'STOCK_OUT' && m.unitSellingPrice !== null
+                  ? m.quantity * m.unitSellingPrice - m.totalCostValue
+                  : null;
+              const dt = new Date(m.createdAt);
+              return (
+                <div key={m.id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-slate-900">
+                        {m.productName}
+                      </div>
+                      <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
+                        {dt.toLocaleDateString()}{' '}
+                        {dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ·{' '}
+                        {m.actor}
+                      </div>
+                    </div>
+                    <div
+                      className={`font-mono-num shrink-0 text-sm font-bold ${
+                        isIn ? 'text-emerald-600' : 'text-slate-900'
+                      }`}
+                    >
+                      {isIn ? '+' : '-'}
+                      {m.quantity}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'
+                        }`}
+                      >
+                        {m.type.replace('_', ' ')}
+                      </span>
+                      <span className="font-mono-num text-[11px] text-slate-500">
+                        Cost {m.totalCostValue.toFixed(0)}
+                      </span>
+                      {profit !== null && (
+                        <span className="font-mono-num text-[11px] font-semibold text-emerald-600">
+                          +{profit.toFixed(0)}
+                        </span>
+                      )}
+                    </div>
+
+                    {m.type === 'STOCK_OUT' && (
+                      <button
+                        type="button"
+                        disabled={returningId === m.id}
+                        onClick={() => handleReturn(m)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                      >
+                        <RotateCcw className="h-3 w-3 text-amber-600" />
+                        {returningId === m.id ? 'Returning...' : 'Return 1'}
+                      </button>
+                    )}
+                  </div>
+
+                  {m.note && <div className="text-[11px] text-slate-400">{m.note}</div>}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Movements Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <tr>
