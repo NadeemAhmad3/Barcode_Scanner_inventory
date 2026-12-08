@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: stockflow-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-stockflow_root_pass}
+      MYSQL_DATABASE: ${DB_NAME:-stockflow_inventory}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - stockflow_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+    container_name: velostock-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-stockflow_root_pass}
+      DB_NAME: ${DB_NAME:-stockflow_inventory}
+      AUTH_SECRET: ${AUTH_SECRET:-velostock-production-secret-change-me}
+      BUSINESS_TZ_OFFSET: ${BUSINESS_TZ_OFFSET:-+05:00}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173}
+      AUTO_SEED: ${AUTO_SEED:-true}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@gmail.com}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin123}
+    ports:
+      - "4000:4000"
+
+volumes:
+  stockflow_mysql_data:

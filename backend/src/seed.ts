@@ -1,0 +1,168 @@
+import { formatUtcForMysql } from './shared.js';
+import { pool, withTransaction } from './db.js';
+import type mysql from 'mysql2/promise';
+
+function daysAgoUtc(days: number, hourOffset = 10): string {
+  const d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  d.setUTCHours(hourOffset, 15, 0, 0);
+  return formatUtcForMysql(d);
+}
+
+async function seed(): Promise<void> {
+  const [existing] = await pool.query<mysql.RowDataPacket[]>(
+    'SELECT COUNT(*) AS cnt FROM products',
+  );
+  if (Number(existing[0]?.cnt ?? 0) > 0) {
+    console.log('Products already exist; skipping seed.');
+    await pool.end();
+    return;
+  }
+
+  await withTransaction(async (conn) => {
+    const products = [
+      {
+        barcode: '8901030895511',
+        name: 'Tapal Danedar Tea 900g',
+        threshold: 10,
+        sellingPrice: 1650,
+        batches: [
+          { qty: 20, rem: 6, cost: 1320, daysAgo: 6, note: 'Supplier A - Batch 1' },
+          { qty: 25, rem: 25, cost: 1410, daysAgo: 2, note: 'Supplier B - New Rate' },
+        ],
+      },
+      {
+        barcode: '8961014200112',
+        name: 'Dalda Cooking Oil 5L',
+        threshold: 8,
+        sellingPrice: 2850,
+        batches: [
+          { qty: 15, rem: 3, cost: 2450, daysAgo: 5, note: 'Wholesale Lot 1' },
+          { qty: 12, rem: 12, cost: 2580, daysAgo: 1, note: 'Price Revision Lot 2' },
+        ],
+      },
+      {
+        barcode: '8964001420089',
+        name: 'Nestle MilkPak 1L (Carton 12)',
+        threshold: 6,
+        sellingPrice: 3400,
+        batches: [
+          { qty: 18, rem: 4, cost: 2950, daysAgo: 4, note: 'Distributor Delivery' },
+        ],
+      },
+      {
+        barcode: '8901491101837',
+        name: 'National Pink Salt 800g',
+        threshold: 15,
+        sellingPrice: 180,
+        batches: [
+          { qty: 40, rem: 32, cost: 125, daysAgo: 3, note: 'Opening Lot' },
+          { qty: 5, rem: 5, cost: 0, daysAgo: 1, note: 'Supplier Freebie Bonus' },
+        ],
+      },
+      {
+        barcode: 'INT-48291034',
+        name: 'Basmati Super Kernel Rice 5kg',
+        threshold: 10,
+        sellingPrice: 1950,
+        batches: [
+          { qty: 10, rem: 0, cost: 1580, daysAgo: 5, note: 'Sold Out Batch' },
+        ],
+      },
+      {
+        barcode: '8961003025517',
+        name: 'Shan Biryani Masala 60g',
+        threshold: 20,
+        sellingPrice: 140,
+        batches: [
+          { qty: 60, rem: 44, cost: 98, daysAgo: 6, note: 'Monthly Restock' },
+          { qty: 30, rem: 30, cost: 105, daysAgo: 0, note: 'Fresh Batch Today' },
+        ],
+      },
+    ];
+
+    for (const item of products) {
+      const created = daysAgoUtc(6, 9);
+      const [prodRes] = await conn.query<mysql.ResultSetHeader>(
+        `INSERT INTO products (barcode, name, low_stock_threshold, selling_price, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, TRUE, ?, ?)`,
+        [item.barcode, item.name, item.threshold, item.sellingPrice, created, created],
+      );
+      const productId = prodRes.insertId;
+
+      for (const b of item.batches) {
+        const ts = daysAgoUtc(b.daysAgo, 10);
+        const [batchRes] = await conn.query<mysql.ResultSetHeader>(
+          `INSERT INTO stock_batches (product_id, unit_cost_price, quantity_initial, quantity_remaining, supplier_note, received_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [productId, b.cost, b.qty, b.rem, b.note, ts],
+        );
+
+        const [inMov] = await conn.query<mysql.ResultSetHeader>(
+          `INSERT INTO stock_movements (product_id, type, quantity, total_cost_value, actor, note, created_at)
+           VALUES (?, 'STOCK_IN', ?, ?, 'admin@gmail.com', ?, ?)`,
+          [productId, b.qty, Number((b.qty * b.cost).toFixed(2)), b.note, ts],
+        );
+
+        await conn.query(
+          `INSERT INTO movement_batch_allocations (movement_id, batch_id, quantity_deducted, unit_cost_price)
+           VALUES (?, ?, ?, ?)`,
+          [inMov.insertId, batchRes.insertId, b.qty, b.cost],
+        );
+
+        const sold = b.qty - b.rem;
+        if (sold > 0) {
+          const outTs = daysAgoUtc(Math.max(0, b.daysAgo - 1), 15);
+          const [outMov] = await conn.query<mysql.ResultSetHeader>(
+            `INSERT INTO stock_movements (product_id, type, quantity, unit_selling_price, total_cost_value, actor, note, created_at)
+             VALUES (?, 'STOCK_OUT', ?, ?, ?, 'admin@gmail.com', 'Counter sale', ?)`,
+            [productId, sold, item.sellingPrice, Number((sold * b.cost).toFixed(2)), outTs],
+          );
+          await conn.query(
+            `INSERT INTO movement_batch_allocations (movement_id, batch_id, quantity_deducted, unit_cost_price)
+             VALUES (?, ?, ?, ?)`,
+            [outMov.insertId, batchRes.insertId, sold, b.cost],
+          );
+        }
+      }
+    }
+
+    // Add one extra Stock Out today so Today's Revenue & Profit populate immediately
+    const [teaRows] = await conn.query<mysql.RowDataPacket[]>(
+      "SELECT id, selling_price FROM products WHERE barcode = '8901030895511' LIMIT 1",
+    );
+    if (teaRows[0]) {
+      const teaId = Number(teaRows[0].id);
+      const [batchRows] = await conn.query<mysql.RowDataPacket[]>(
+        'SELECT id, unit_cost_price FROM stock_batches WHERE product_id = ? AND quantity_remaining >= 2 ORDER BY received_at ASC LIMIT 1',
+        [teaId],
+      );
+      if (batchRows[0]) {
+        const batchId = Number(batchRows[0].id);
+        const cost = Number(batchRows[0].unit_cost_price);
+        const now = formatUtcForMysql();
+        await conn.query(
+          'UPDATE stock_batches SET quantity_remaining = quantity_remaining - 2 WHERE id = ?',
+          [batchId],
+        );
+        const [todayOut] = await conn.query<mysql.ResultSetHeader>(
+          `INSERT INTO stock_movements (product_id, type, quantity, unit_selling_price, total_cost_value, actor, note, created_at)
+           VALUES (?, 'STOCK_OUT', 2, ?, ?, 'admin@gmail.com', 'Today counter sale', ?)`,
+          [teaId, Number(teaRows[0].selling_price), Number((2 * cost).toFixed(2)), now],
+        );
+        await conn.query(
+          `INSERT INTO movement_batch_allocations (movement_id, batch_id, quantity_deducted, unit_cost_price)
+           VALUES (?, ?, 2, ?)`,
+          [todayOut.insertId, batchId, cost],
+        );
+      }
+    }
+  });
+
+  console.log('Seeded 6 products with multi-price batches and 7-day movement history.');
+  await pool.end();
+}
+
+seed().catch((err) => {
+  console.error('Seed failed:', err);
+  process.exit(1);
+});
