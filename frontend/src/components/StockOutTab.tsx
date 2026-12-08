@@ -36,7 +36,6 @@ export function StockOutTab({
   onStockUpdated,
 }: StockOutTabProps) {
   const [barcodeInput, setBarcodeInput] = useState('');
-  const [shelfSearch, setShelfSearch] = useState('');
   const [shelfFilter, setShelfFilter] = useState<OutShelfFilter>('IN_STOCK');
   const [selectedProduct, setSelectedProduct] = useState<ProductSummary | null>(null);
   const [batches, setBatches] = useState<StockBatchDto[]>([]);
@@ -143,8 +142,21 @@ export function StockOutTab({
 
   function handleBarcodeFormSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!barcodeInput.trim()) return;
-    handleScanCode(barcodeInput);
+    const raw = barcodeInput.trim();
+    if (!raw) return;
+    const q = raw.toLowerCase();
+    const exactBarcode = products.find((p) => p.barcode?.toLowerCase() === q);
+    if (exactBarcode) {
+      handleScanCode(raw);
+      return;
+    }
+    if (filteredShelf.length === 1 && filteredShelf[0] && filteredShelf[0].totalQuantity > 0) {
+      playSuccessBeep();
+      setBarcodeInput('');
+      void loadProduct(filteredShelf[0]);
+      return;
+    }
+    handleScanCode(raw);
   }
 
   async function executeDeduct(qtyToDeduct: number) {
@@ -231,7 +243,7 @@ export function StockOutTab({
   }
 
   const filteredShelf = useMemo(() => {
-    const q = shelfSearch.trim().toLowerCase();
+    const q = barcodeInput.trim().toLowerCase();
     return products.filter((p) => {
       if (shelfFilter === 'IN_STOCK' && p.totalQuantity === 0) return false;
       if (shelfFilter === 'LOW_STOCK' && p.status !== 'LOW_STOCK') return false;
@@ -241,7 +253,7 @@ export function StockOutTab({
         (p.barcode && p.barcode.toLowerCase().includes(q))
       );
     });
-  }, [products, shelfFilter, shelfSearch]);
+  }, [products, shelfFilter, barcodeInput]);
 
   // Live FIFO deduction preview across active batches
   const fifoPreview = useMemo(() => {
@@ -284,7 +296,7 @@ export function StockOutTab({
               type="text"
               value={barcodeInput}
               onChange={(e) => setBarcodeInput(e.target.value)}
-              placeholder="Scan barcode to deduct stock (re-scan to +1)..."
+              placeholder="Scan barcode or search product to deduct (re-scan to +1)..."
               className="font-mono-num w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pr-4 pl-11 text-sm text-slate-900 transition outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
             />
           </div>
@@ -577,23 +589,19 @@ export function StockOutTab({
       ) : (
         /* Structured Quick-Select Product Table */
         <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-6px_rgba(15,23,42,0.06)]">
-          <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={shelfSearch}
-                onChange={(e) => setShelfSearch(e.target.value)}
-                placeholder="Search products by name or barcode..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-sm text-slate-900 transition outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
-              />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+            <div className="text-xs font-semibold text-slate-700">
+              Available Products{' '}
+              <span className="font-mono-num ml-1 text-[11px] font-medium text-slate-400">
+                ({filteredShelf.length})
+              </span>
             </div>
 
             <select
               value={shelfFilter}
               onChange={(e) => setShelfFilter(e.target.value as OutShelfFilter)}
               aria-label="Filter products"
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
             >
               <option value="IN_STOCK">In Stock Only</option>
               <option value="LOW_STOCK">Low Stock Only</option>
