@@ -341,24 +341,35 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       {/* Main Inventory Table Card */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-6px_rgba(15,23,42,0.06)]">
         {/* Search + Filter + Sort + Export Toolbar */}
-        <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search apparel by style, size, or barcode..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
-            />
+        <div className="space-y-3 border-b border-slate-100 px-5 py-4">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search apparel by style, size, color, or barcode..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-600" />
+              Export CSV
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={sizeFilter}
               onChange={(e) => setSizeFilter(e.target.value)}
               aria-label="Filter by size"
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
             >
               <option value="ALL">All Sizes</option>
               {availableSizes.map((s) => (
@@ -373,7 +384,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                 value={colorFilter}
                 onChange={(e) => setColorFilter(e.target.value)}
                 aria-label="Filter by color"
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
               >
                 <option value="ALL">All Colors</option>
                 {availableColors.map((c) => (
@@ -388,7 +399,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               aria-label="Filter by status"
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
             >
               <option value="ALL">All Status</option>
               <option value="OK">Healthy Only</option>
@@ -400,22 +411,13 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortKey)}
               aria-label="Sort inventory"
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
             >
               <option value="name">Sort: Name (A–Z)</option>
               <option value="qty-asc">Sort: Stock (Low → High)</option>
               <option value="qty-desc">Sort: Stock (High → Low)</option>
               <option value="value-desc">Sort: Value (High → Low)</option>
             </select>
-
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
-            >
-              <Download className="h-3.5 w-3.5 text-emerald-600" />
-              Export CSV
-            </button>
           </div>
         </div>
 
@@ -669,7 +671,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="font-mono-num inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                          <span className="font-mono-num inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
                             <Layers className="h-3 w-3 text-emerald-600" />
                             {p.activeBatchCount} {p.activeBatchCount === 1 ? 'batch' : 'batches'}
                           </span>
@@ -707,7 +709,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                           className="px-5 py-3 text-right"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setEditProduct(p)}
