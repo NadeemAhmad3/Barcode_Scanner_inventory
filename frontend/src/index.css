@@ -13,6 +13,15 @@
   }
 }
 
+/* Prevent iOS Safari from auto-zooming when focusing inputs/selects < 16px */
+@media screen and (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 .bg-dot-grid {
   background-image: radial-gradient(rgba(24, 24, 27, 0.08) 1px, transparent 1px);
   background-size: 18px 18px;
