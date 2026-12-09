@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import type { AdminUser } from '../shared.ts';
 import { api, ApiError, setStoredToken } from '../api.ts';
 import { BrandLogo } from './Sidebar.tsx';
@@ -31,7 +31,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
   }
 
   return (
-    <div className="grid min-h-screen bg-[#F8FAFC] lg:grid-cols-12">
+    <div className="grid min-h-screen bg-white lg:grid-cols-12">
       {/* Left Side (6 cols / 50%): Editorial Boutique Panel */}
       <div className="relative hidden overflow-hidden bg-[#0B1120] lg:col-span-6 lg:block">
         <img
@@ -48,12 +48,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           {/* Top Brand Mark */}
           <div className="flex items-center gap-3">
             <BrandLogo />
-            <div>
-              <div className="text-base font-bold tracking-tight text-white">JD Fashion LTD.</div>
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">
-                Apparel Inventory
-              </div>
-            </div>
+            <div className="text-base font-bold tracking-tight text-white">JD Fashion LTD.</div>
           </div>
 
           {/* Bottom Organized Editorial Block */}
@@ -92,101 +87,96 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         </div>
       </div>
 
-      {/* Right Side (6 cols / 50%): Grouped Sign-In Card */}
-      <div className="flex flex-col justify-center bg-[#F8FAFC] px-5 py-10 sm:px-10 lg:col-span-6 lg:px-14">
-        <div className="mx-auto w-full max-w-[420px]">
-          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_14px_40px_-14px_rgba(15,23,42,0.1)]">
-            {/* Grouped Card Header: Logo + Brand + Heading */}
-            <div className="border-b border-slate-100 px-7 pt-7 pb-6 sm:px-8">
-              <div className="flex items-center gap-3">
-                <BrandLogo size="sm" />
-                <div>
-                  <div className="text-sm font-bold tracking-tight text-slate-900">
-                    JD Fashion LTD.
-                  </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-600">
-                    Store Portal
-                  </div>
-                </div>
+      {/* Right Side (6 cols / 50%): Cardless Full-Screen Sign-In */}
+      <div className="flex flex-col bg-white px-6 py-7 sm:px-12 lg:col-span-6 lg:px-16">
+        {/* Top Framed Header */}
+        <div className="mx-auto flex w-full max-w-[400px] items-center justify-between border-b border-slate-100 pb-5">
+          <div className="flex items-center gap-3">
+            <BrandLogo size="sm" />
+            <div>
+              <div className="text-sm font-bold tracking-tight text-slate-900">
+                JD Fashion LTD.
               </div>
-
-              <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-900">
-                Welcome back
-              </h1>
-              <p className="mt-1 text-xs text-slate-500">
-                Sign in with your administrator email and password to continue.
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 px-7 py-6 sm:px-8">
-              {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                  {error}
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700">
-                  Email Address
-                </label>
-                <div className="relative mt-1.5">
-                  <Mail className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-400" />
-                  <input
-                    id="login-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    autoFocus
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@jdfashion.com"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-3 pr-3.5 pl-10 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
-                  />
-                </div>
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-600">
+                Store Portal
               </div>
-
-              <div>
-                <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
-                  Password
-                </label>
-                <div className="relative mt-1.5">
-                  <Lock className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-400" />
-                  <input
-                    id="login-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-3 pr-10 pl-10 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute top-2.5 right-2.5 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="group mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B1120] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50"
-              >
-                <span>{loading ? 'Signing in...' : 'Sign in'}</span>
-                <ArrowRight className="h-4 w-4 text-emerald-400 transition-transform group-hover:translate-x-0.5" />
-              </button>
-            </form>
-
-            <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-7 py-3.5 text-xs text-slate-500 sm:px-8">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>Access is managed by your store administrator.</span>
             </div>
           </div>
+          <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
+            Authorized Staff
+          </span>
+        </div>
+
+        {/* Centered Form Directly on Canvas */}
+        <div className="mx-auto my-auto w-full max-w-[400px] py-10">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Sign in with your administrator email and password to continue.
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+            {error && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700">
+                Email Address
+              </label>
+              <div className="relative mt-1.5">
+                <Mail className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-400" />
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  autoFocus
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@jdfashion.com"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-3.5 pl-10 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
+                Password
+              </label>
+              <div className="relative mt-1.5">
+                <Lock className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-400" />
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pr-10 pl-10 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-2.5 right-2.5 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B1120] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-50"
+            >
+              <span>{loading ? 'Signing in...' : 'Sign in'}</span>
+              <ArrowRight className="h-4 w-4 text-emerald-400 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </form>
         </div>
       </div>
     </div>

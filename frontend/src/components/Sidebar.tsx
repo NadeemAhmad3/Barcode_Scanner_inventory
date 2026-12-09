@@ -98,12 +98,7 @@ export function Sidebar({
         <div className="flex items-center justify-between border-b border-white/[0.07] px-2 pb-5">
           <div className="flex items-center gap-3">
             <BrandLogo />
-            <div>
-              <div className="text-sm font-bold tracking-tight text-white">JD Fashion LTD.</div>
-              <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400/90">
-                Apparel Inventory
-              </div>
-            </div>
+            <div className="text-sm font-bold tracking-tight text-white">JD Fashion LTD.</div>
           </div>
           <button
             type="button"
