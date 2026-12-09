@@ -35,8 +35,8 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
       {/* Left Side (7 cols): Editorial Visual Panel */}
       <div className="relative hidden overflow-hidden bg-[#0B1120] lg:col-span-7 lg:block">
         <img
-          src="/login-hero.jpg"
-          alt="Minimalist modern warehouse shelving"
+          src="/login-hero.png"
+          alt="JD Fashion LTD. flagship store interior"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div
@@ -47,16 +47,16 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
           <div className="flex items-center gap-3">
             <BrandLogo />
-            <span className="text-lg font-bold tracking-tight text-white">VeloStock</span>
+            <span className="text-lg font-bold tracking-tight text-white">JD Fashion LTD.</span>
           </div>
 
           <div className="max-w-lg">
             <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">
-              Every item accounted for, from receiving dock to final dispatch.
+              From rack to checkout, every garment accounted for.
             </h2>
             <p className="mt-3.5 text-sm leading-relaxed text-slate-300">
-              Fast barcode scanning, clear stock visibility, and effortless daily operations for
-              your team.
+              Built for JD Fashion LTD. — fast hangtag barcode scanning, size and batch visibility,
+              and effortless daily store operations.
             </p>
           </div>
         </div>
@@ -68,7 +68,9 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           {/* Mobile Brand Header */}
           <div className="mb-6 flex items-center gap-2.5 lg:hidden">
             <BrandLogo size="sm" />
-            <span className="text-base font-bold tracking-tight text-slate-900">VeloStock</span>
+            <span className="text-base font-bold tracking-tight text-slate-900">
+              JD Fashion LTD.
+            </span>
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)]">
@@ -76,10 +78,10 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                    Sign in to VeloStock
+                    Sign in to JD Fashion LTD.
                   </h1>
                   <p className="mt-1 text-xs text-slate-500">
-                    Enter your credentials to access your workspace.
+                    Enter your credentials to access the store inventory system.
                   </p>
                 </div>
                 <div className="hidden sm:block">

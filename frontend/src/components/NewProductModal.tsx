@@ -75,7 +75,7 @@ export function NewProductModal({
             <div>
               <h2 className="text-sm font-bold text-slate-900">New Product</h2>
               <p className="text-[11px] text-slate-500">
-                Register a SKU and optional opening batch
+                Register a garment SKU and optional opening stock
               </p>
             </div>
           </div>

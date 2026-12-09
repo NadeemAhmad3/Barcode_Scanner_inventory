@@ -69,7 +69,7 @@ export function UsersTab({ currentAdminId }: UsersTabProps) {
             <div>
               <h2 className="text-sm font-bold text-slate-900">Authorized Admins</h2>
               <p className="text-[11px] text-slate-400">
-                Accounts with access to VeloStock
+                Accounts with access to JD Fashion LTD.
               </p>
             </div>
           </div>

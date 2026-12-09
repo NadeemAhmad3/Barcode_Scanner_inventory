@@ -190,7 +190,7 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `velostock-activity-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `jdfashion-activity-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -360,7 +360,7 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search movements by product, barcode, admin, or note..."
+              placeholder="Search movements by garment, barcode, staff, or note..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
             />
           </div>

@@ -30,15 +30,15 @@ const PAGE_TITLES: Record<PageKey, { title: string; subtitle: string }> = {
   },
   'stock-in': {
     title: 'Stock In',
-    subtitle: 'Scan barcodes to receive stock into new price batches',
+    subtitle: 'Scan garment hangtags to receive stock into new price batches',
   },
   'stock-out': {
     title: 'Stock Out',
-    subtitle: '1-keystroke FIFO deduction with negative-stock protection',
+    subtitle: '1-keystroke FIFO checkout deduction with negative-stock protection',
   },
   inventory: {
     title: 'Inventory',
-    subtitle: 'Manage SKUs, inspect price layers, print labels, and export CSV',
+    subtitle: 'Manage apparel SKUs, inspect price layers, print hangtag labels, and export CSV',
   },
   activity: {
     title: 'Activity',
@@ -192,7 +192,7 @@ export function App() {
   if (checkingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm font-medium text-slate-500">
-        Loading VeloStock...
+        Loading JD Fashion LTD...
       </div>
     );
   }

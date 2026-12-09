@@ -110,7 +110,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `velostock-inventory-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `jdfashion-inventory-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -315,7 +315,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products by name or barcode..."
+              placeholder="Search apparel by style, size, or barcode..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
             />
           </div>

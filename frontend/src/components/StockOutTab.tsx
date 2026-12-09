@@ -296,7 +296,7 @@ export function StockOutTab({
               type="text"
               value={barcodeInput}
               onChange={(e) => setBarcodeInput(e.target.value)}
-              placeholder="Scan barcode or search product to deduct (re-scan to +1)..."
+              placeholder="Scan hangtag barcode or search garment to deduct (re-scan to +1)..."
               className="font-mono-num w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pr-4 pl-11 text-sm text-slate-900 transition outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
             />
           </div>
@@ -591,7 +591,7 @@ export function StockOutTab({
         <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_16px_-6px_rgba(15,23,42,0.06)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
             <div className="text-xs font-semibold text-slate-700">
-              Available Products{' '}
+              Available Apparel{' '}
               <span className="font-mono-num ml-1 text-[11px] font-medium text-slate-400">
                 ({filteredShelf.length})
               </span>

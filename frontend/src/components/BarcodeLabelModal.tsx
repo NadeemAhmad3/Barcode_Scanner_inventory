@@ -50,7 +50,7 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900">Printable Barcode Label</h2>
-              <p className="text-[11px] text-slate-500">Thermal &amp; adhesive sheet preview</p>
+              <p className="text-[11px] text-slate-500">Hangtag &amp; adhesive garment label preview</p>
             </div>
           </div>
           <button

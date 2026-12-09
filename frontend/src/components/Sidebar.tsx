@@ -38,7 +38,7 @@ export function BrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
   return (
     <svg viewBox="0 0 36 36" className={`${cls} shrink-0`} aria-hidden="true">
       <defs>
-        <linearGradient id="veloBrandGrad" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="jdBrandGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#10B981" />
           <stop offset="100%" stopColor="#059669" />
         </linearGradient>
@@ -53,20 +53,31 @@ export function BrandLogo({ size = 'md' }: { size?: 'sm' | 'md' }) {
         stroke="rgba(16,185,129,0.45)"
         strokeWidth="1.5"
       />
+      {/* Garment hanger hook */}
       <path
-        d="M10 12.5L18 8L26 12.5V23.5L18 28L10 23.5V12.5Z"
-        fill="none"
-        stroke="url(#veloBrandGrad)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M10 12.5L18 17L26 12.5M18 17V28"
+        d="M15.75 11.25a2.25 2.25 0 1 1 3.7 1.72L18 14.3"
         fill="none"
         stroke="#A7F3D0"
         strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      {/* Tailored hanger shoulders & base */}
+      <path
+        d="M18 14.3L8.5 20.6a1.4 1.4 0 0 0 .78 2.57h17.44a1.4 1.4 0 0 0 .78-2.57L18 14.3Z"
+        fill="none"
+        stroke="url(#jdBrandGrad)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Subtle stitch detail */}
+      <path
+        d="M13.5 26.2h9"
+        fill="none"
+        stroke="#A7F3D0"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        opacity="0.85"
       />
     </svg>
   );
@@ -88,9 +99,9 @@ export function Sidebar({
           <div className="flex items-center gap-3">
             <BrandLogo />
             <div>
-              <div className="text-sm font-bold tracking-tight text-white">VeloStock</div>
+              <div className="text-sm font-bold tracking-tight text-white">JD Fashion LTD.</div>
               <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400/90">
-                Inventory OS
+                Apparel Inventory
               </div>
             </div>
           </div>
