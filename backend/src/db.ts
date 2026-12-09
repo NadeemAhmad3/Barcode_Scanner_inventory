@@ -13,6 +13,10 @@ export const dbConfig = {
   password: process.env.DB_PASSWORD ?? '',
   database: process.env.DB_NAME ?? 'stockflow_inventory',
   allowPublicKeyRetrieval: true,
+  ssl:
+    process.env.DB_SSL === 'true'
+      ? { minVersion: 'TLSv1.2' as const, rejectUnauthorized: true }
+      : undefined,
 };
 
 export const pool: Pool = mysql.createPool({

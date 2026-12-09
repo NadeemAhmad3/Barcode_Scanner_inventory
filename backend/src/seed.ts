@@ -22,7 +22,9 @@ async function seed(): Promise<void> {
     const products = [
       {
         barcode: '8901030895511',
-        name: 'Classic Oxford Shirt - Navy (L)',
+        name: 'Classic Oxford Shirt',
+        size: 'L',
+        color: 'Navy',
         threshold: 10,
         sellingPrice: 3450,
         batches: [
@@ -32,7 +34,9 @@ async function seed(): Promise<void> {
       },
       {
         barcode: '8961014200112',
-        name: 'Slim Fit Selvedge Denim 32"',
+        name: 'Slim Fit Selvedge Denim',
+        size: '32"',
+        color: 'Indigo',
         threshold: 8,
         sellingPrice: 4900,
         batches: [
@@ -42,7 +46,9 @@ async function seed(): Promise<void> {
       },
       {
         barcode: '8964001420089',
-        name: 'Merino Crewneck Knit - Charcoal (M)',
+        name: 'Merino Crewneck Knit',
+        size: 'M',
+        color: 'Charcoal',
         threshold: 6,
         sellingPrice: 5200,
         batches: [
@@ -51,7 +57,9 @@ async function seed(): Promise<void> {
       },
       {
         barcode: '8901491101837',
-        name: 'Pima Cotton Polo - White (S)',
+        name: 'Pima Cotton Polo',
+        size: 'S',
+        color: 'White',
         threshold: 15,
         sellingPrice: 2400,
         batches: [
@@ -61,7 +69,9 @@ async function seed(): Promise<void> {
       },
       {
         barcode: 'INT-48291034',
-        name: 'Tailored Chino Trousers - Khaki (34)',
+        name: 'Tailored Chino Trousers',
+        size: '34',
+        color: 'Khaki',
         threshold: 10,
         sellingPrice: 3800,
         batches: [
@@ -70,7 +80,9 @@ async function seed(): Promise<void> {
       },
       {
         barcode: '8961003025517',
-        name: 'Heavyweight Fleece Hoodie - Olive (XL)',
+        name: 'Heavyweight Fleece Hoodie',
+        size: 'XL',
+        color: 'Olive',
         threshold: 20,
         sellingPrice: 4200,
         batches: [
@@ -83,9 +95,9 @@ async function seed(): Promise<void> {
     for (const item of products) {
       const created = daysAgoUtc(6, 9);
       const [prodRes] = await conn.query<mysql.ResultSetHeader>(
-        `INSERT INTO products (barcode, name, low_stock_threshold, selling_price, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, TRUE, ?, ?)`,
-        [item.barcode, item.name, item.threshold, item.sellingPrice, created, created],
+        `INSERT INTO products (barcode, name, size, color, low_stock_threshold, selling_price, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, TRUE, ?, ?)`,
+        [item.barcode, item.name, item.size, item.color, item.threshold, item.sellingPrice, created, created],
       );
       const productId = prodRes.insertId;
 

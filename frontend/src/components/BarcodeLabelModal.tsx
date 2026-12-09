@@ -67,6 +67,13 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
         <div className="bg-slate-50/70 px-6 py-6">
           <div className="print-label-area mx-auto flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-5 text-center shadow-xs">
             <div className="text-sm font-bold text-slate-900">{product.name}</div>
+            {(product.size || product.color) && (
+              <div className="font-mono-num mt-1 text-[11px] font-semibold text-slate-600">
+                {[product.size ? `Size: ${product.size}` : null, product.color]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
+            )}
             {code ? (
               <svg ref={svgRef} className="mt-2 max-w-full" aria-label={`Barcode ${code}`} />
             ) : (

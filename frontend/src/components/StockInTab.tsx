@@ -15,6 +15,12 @@ import { api, ApiError } from '../api.ts';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner.ts';
 import { playErrorBeep, playSuccessBeep } from '../utils/feedback.ts';
 import { CameraScannerModal } from './CameraScannerModal.tsx';
+import {
+  InlineSizeEditor,
+  SiblingSizeStrip,
+  SizeColorBadges,
+  collectAvailableSizes,
+} from './SizeSelector.tsx';
 
 interface StockInTabProps {
   products: ProductSummary[];
@@ -35,6 +41,7 @@ export function StockInTab({
 }: StockInTabProps) {
   const [barcodeInput, setBarcodeInput] = useState('');
   const [shelfFilter, setShelfFilter] = useState<ShelfFilter>('ALL');
+  const [sizeFilter, setSizeFilter] = useState<string>('ALL');
   const [selectedProduct, setSelectedProduct] = useState<ProductSummary | null>(null);
   const [batches, setBatches] = useState<StockBatchDto[]>([]);
   const [quantity, setQuantity] = useState('1');
@@ -190,18 +197,23 @@ export function StockInTab({
     }
   }
 
+  const availableSizes = useMemo(() => collectAvailableSizes(products), [products]);
+
   const filteredShelf = useMemo(() => {
     const q = barcodeInput.trim().toLowerCase();
     return products.filter((p) => {
       if (shelfFilter === 'LOW_OR_OUT' && p.status === 'OK') return false;
       if (shelfFilter === 'MULTI_PRICE' && p.activeBatchCount <= 1) return false;
+      if (sizeFilter !== 'ALL' && (p.size ?? '') !== sizeFilter) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q))
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.size && p.size.toLowerCase().includes(q)) ||
+        (p.color && p.color.toLowerCase().includes(q))
       );
     });
-  }, [products, shelfFilter, barcodeInput]);
+  }, [products, shelfFilter, sizeFilter, barcodeInput]);
 
   const qtyNum = Math.max(0, Number(quantity) || 0);
   const costNum = Math.max(0, Number(unitCostPrice) || 0);
@@ -271,9 +283,27 @@ export function StockInTab({
                   Receiving Stock Batch
                 </div>
                 <h2 className="mt-0.5 text-lg font-bold text-slate-900">{selectedProduct.name}</h2>
-                <div className="font-mono-num mt-0.5 text-xs text-slate-500">
-                  {selectedProduct.barcode ?? 'No barcode'} · On hand:{' '}
-                  <strong className="text-slate-900">{selectedProduct.totalQuantity}</strong>
+                <div className="font-mono-num mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span>{selectedProduct.barcode ?? 'No barcode'}</span>
+                  <span>·</span>
+                  <span>
+                    On hand: <strong className="text-slate-900">{selectedProduct.totalQuantity}</strong>
+                  </span>
+                  <SizeColorBadges size={selectedProduct.size} color={selectedProduct.color} />
+                </div>
+                <div className="mt-2.5">
+                  <InlineSizeEditor
+                    product={selectedProduct}
+                    onUpdated={(updated) => {
+                      setSelectedProduct(updated);
+                      onStockUpdated();
+                    }}
+                  />
+                  <SiblingSizeStrip
+                    product={selectedProduct}
+                    products={products}
+                    onSelect={(p) => void loadProduct(p)}
+                  />
                 </div>
               </div>
               <span
@@ -460,16 +490,32 @@ export function StockInTab({
               </span>
             </div>
 
-            <select
-              value={shelfFilter}
-              onChange={(e) => setShelfFilter(e.target.value as ShelfFilter)}
-              aria-label="Filter products"
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
-            >
-              <option value="ALL">All Products ({products.length})</option>
-              <option value="LOW_OR_OUT">Needs Restock</option>
-              <option value="MULTI_PRICE">Multi-Price Batches</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={sizeFilter}
+                onChange={(e) => setSizeFilter(e.target.value)}
+                aria-label="Filter by size"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+              >
+                <option value="ALL">All Sizes</option>
+                {availableSizes.map((s) => (
+                  <option key={s} value={s}>
+                    Size: {s}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={shelfFilter}
+                onChange={(e) => setShelfFilter(e.target.value as ShelfFilter)}
+                aria-label="Filter products"
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+              >
+                <option value="ALL">All Products ({products.length})</option>
+                <option value="LOW_OR_OUT">Needs Restock</option>
+                <option value="MULTI_PRICE">Multi-Price Batches</option>
+              </select>
+            </div>
           </div>
 
           {filteredShelf.length === 0 ? (
@@ -492,7 +538,10 @@ export function StockInTab({
                         <Package className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-900">{p.name}</div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-xs font-semibold text-slate-900">{p.name}</span>
+                          <SizeColorBadges size={p.size} color={p.color} />
+                        </div>
                         <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
                           {p.barcode ?? 'No barcode'} · {p.activeBatchCount}{' '}
                           {p.activeBatchCount === 1 ? 'batch' : 'batches'}
@@ -544,7 +593,10 @@ export function StockInTab({
                             <Package className="h-4 w-4" />
                           </div>
                           <div>
-                            <div className="text-xs font-semibold text-slate-900">{p.name}</div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-semibold text-slate-900">{p.name}</span>
+                              <SizeColorBadges size={p.size} color={p.color} />
+                            </div>
                             <div className="font-mono-num text-[11px] text-slate-400">
                               {p.barcode ?? 'No barcode'}
                             </div>

@@ -11,6 +11,7 @@ import type {
   StockBatchDto,
   StockInInput,
   StockOutInput,
+  UpdateProductInput,
 } from './shared.ts';
 
 export type { AnalyticsDto, MovementDto };
@@ -103,6 +104,11 @@ export const api = {
   createProduct: (input: CreateProductInput) =>
     request<{ product: ProductSummary }>('/api/products', {
       method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateProduct: (productId: number, input: UpdateProductInput) =>
+    request<{ product: ProductSummary }>(`/api/products/${productId}`, {
+      method: 'PATCH',
       body: JSON.stringify(input),
     }),
   archiveProduct: (productId: number) =>

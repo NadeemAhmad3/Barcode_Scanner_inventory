@@ -14,6 +14,7 @@ import {
 import { escapeCsvCell, type ProductSummary, type StockBatchDto } from '../shared.ts';
 import { api, ApiError } from '../api.ts';
 import { BarcodeLabelModal } from './BarcodeLabelModal.tsx';
+import { SizeColorBadges, collectAvailableSizes } from './SizeSelector.tsx';
 
 interface InventoryTabProps {
   products: ProductSummary[];
@@ -27,20 +28,35 @@ type StatusFilter = 'ALL' | 'OK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [sizeFilter, setSizeFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('name');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [batchesByProduct, setBatchesByProduct] = useState<Record<number, StockBatchDto[]>>({});
   const [labelProduct, setLabelProduct] = useState<ProductSummary | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const availableSizes = useMemo(() => collectAvailableSizes(products), [products]);
+
+  const sizeBalances = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of products) {
+      const key = p.size?.trim() || 'Unassigned';
+      map.set(key, (map.get(key) ?? 0) + p.totalQuantity);
+    }
+    return Array.from(map.entries());
+  }, [products]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = products.filter((p) => {
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
+      if (sizeFilter !== 'ALL' && (p.size ?? '') !== sizeFilter) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q))
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.size && p.size.toLowerCase().includes(q)) ||
+        (p.color && p.color.toLowerCase().includes(q))
       );
     });
 
@@ -51,7 +67,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [products, search, sortBy, statusFilter]);
+  }, [products, search, sortBy, statusFilter, sizeFilter]);
 
   const totals = useMemo(() => {
     let units = 0;
@@ -87,6 +103,8 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
   function handleExportCsv() {
     const headers = [
       'Product Name',
+      'Size',
+      'Color',
       'Barcode',
       'Total Quantity',
       'Avg Unit Cost',
@@ -97,6 +115,8 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
     ];
     const rows = filtered.map((p) => [
       escapeCsvCell(p.name),
+      escapeCsvCell(p.size ?? ''),
+      escapeCsvCell(p.color ?? ''),
       escapeCsvCell(p.barcode ?? ''),
       escapeCsvCell(p.totalQuantity, true),
       escapeCsvCell(p.avgUnitCost.toFixed(2), true),
@@ -322,6 +342,20 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
 
           <div className="flex flex-wrap items-center gap-2.5">
             <select
+              value={sizeFilter}
+              onChange={(e) => setSizeFilter(e.target.value)}
+              aria-label="Filter by size"
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+            >
+              <option value="ALL">All Sizes</option>
+              {availableSizes.map((s) => (
+                <option key={s} value={s}>
+                  Size: {s}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               aria-label="Filter by status"
@@ -356,6 +390,37 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
           </div>
         </div>
 
+        {/* Size-Wise Balance Strip */}
+        {sizeBalances.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-5 py-2.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Size Balance:
+            </span>
+            {sizeBalances.map(([sizeLabel, qty]) => {
+              const filterVal = sizeLabel === 'Unassigned' ? '' : sizeLabel;
+              const isSelected = sizeFilter === filterVal && filterVal !== '';
+              return (
+                <button
+                  key={sizeLabel}
+                  type="button"
+                  disabled={!filterVal}
+                  onClick={() => setSizeFilter(isSelected ? 'ALL' : filterVal)}
+                  className={`font-mono-num inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                    isSelected
+                      ? 'bg-slate-900 text-white'
+                      : 'border border-slate-200/80 bg-white text-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <span>{sizeLabel}</span>
+                  <span className={isSelected ? 'text-emerald-300' : 'text-emerald-600'}>
+                    {qty}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Mobile Expandable Card List */}
         <div className="divide-y divide-slate-100 md:hidden">
           {loading ? (
@@ -389,7 +454,10 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                         <Package className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-900">{p.name}</div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-xs font-semibold text-slate-900">{p.name}</span>
+                          <SizeColorBadges size={p.size} color={p.color} />
+                        </div>
                         <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
                           {p.barcode ?? 'No barcode'}
                         </div>
@@ -551,8 +619,11 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                               <Package className="h-4 w-4" />
                             </div>
                             <div>
-                              <div className="text-xs font-semibold text-slate-900 transition group-hover:text-slate-950">
-                                {p.name}
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-semibold text-slate-900 transition group-hover:text-slate-950">
+                                  {p.name}
+                                </span>
+                                <SizeColorBadges size={p.size} color={p.color} />
                               </div>
                               <div className="font-mono-num text-[11px] text-slate-400">
                                 {p.barcode ?? 'No barcode'}

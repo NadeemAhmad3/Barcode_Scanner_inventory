@@ -11,6 +11,8 @@ export interface ProductAggregateRow extends mysql.RowDataPacket {
   id: number;
   barcode: string | null;
   name: string;
+  size: string | null;
+  color: string | null;
   low_stock_threshold: number;
   selling_price: number | null;
   is_active: number;
@@ -38,6 +40,8 @@ export const PRODUCT_SUMMARY_SQL = `
     p.id,
     p.barcode,
     p.name,
+    p.size,
+    p.color,
     p.low_stock_threshold,
     p.selling_price,
     p.is_active,
@@ -66,6 +70,8 @@ export function mapProductSummary(row: ProductAggregateRow): ProductSummary {
     id: row.id,
     barcode: row.barcode,
     name: row.name,
+    size: row.size ?? null,
+    color: row.color ?? null,
     lowStockThreshold: row.low_stock_threshold,
     sellingPrice: row.selling_price === null ? null : Number(row.selling_price),
     isActive: Boolean(row.is_active),

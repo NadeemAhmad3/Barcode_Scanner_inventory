@@ -26,6 +26,7 @@ productsRouter.get(
   '/products',
   asyncHandler(async (req, res) => {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const size = typeof req.query.size === 'string' ? req.query.size.trim() : '';
     const includeInactive = req.query.includeInactive === 'true';
 
     const conditions: string[] = [];
@@ -34,9 +35,13 @@ productsRouter.get(
     if (!includeInactive) {
       conditions.push('p.is_active = TRUE');
     }
+    if (size && size !== 'ALL') {
+      conditions.push('p.size = ?');
+      params.push(size);
+    }
     if (search) {
-      conditions.push('(p.name LIKE ? OR p.barcode LIKE ?)');
-      params.push(`%${search}%`, `%${search}%`);
+      conditions.push('(p.name LIKE ? OR p.barcode LIKE ? OR p.size LIKE ? OR p.color LIKE ?)');
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -141,10 +146,22 @@ productsRouter.post(
             }
           }
 
+          const sizeVal = data.size?.trim() ? data.size.trim() : null;
+          const colorVal = data.color?.trim() ? data.color.trim() : null;
+
           const [prodResult] = await conn.query<mysql.ResultSetHeader>(
-            `INSERT INTO products (barcode, name, low_stock_threshold, selling_price, is_active, created_at, updated_at)
-             VALUES (?, ?, ?, ?, TRUE, ?, ?)`,
-            [barcode, data.name, data.lowStockThreshold, data.sellingPrice ?? null, now, now],
+            `INSERT INTO products (barcode, name, size, color, low_stock_threshold, selling_price, is_active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, TRUE, ?, ?)`,
+            [
+              barcode,
+              data.name,
+              sizeVal,
+              colorVal,
+              data.lowStockThreshold,
+              data.sellingPrice ?? null,
+              now,
+              now,
+            ],
           );
           const newProductId = prodResult.insertId;
 
@@ -253,6 +270,14 @@ productsRouter.patch(
       if (parsed.data.name !== undefined) {
         updates.push('name = ?');
         params.push(parsed.data.name);
+      }
+      if (parsed.data.size !== undefined) {
+        updates.push('size = ?');
+        params.push(parsed.data.size?.trim() ? parsed.data.size.trim() : null);
+      }
+      if (parsed.data.color !== undefined) {
+        updates.push('color = ?');
+        params.push(parsed.data.color?.trim() ? parsed.data.color.trim() : null);
       }
       if (parsed.data.lowStockThreshold !== undefined) {
         updates.push('low_stock_threshold = ?');

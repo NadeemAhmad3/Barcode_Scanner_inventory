@@ -16,6 +16,7 @@ async function migrate(): Promise<void> {
     user: dbConfig.user,
     password: dbConfig.password,
     allowPublicKeyRetrieval: dbConfig.allowPublicKeyRetrieval,
+    ssl: dbConfig.ssl,
     multipleStatements: true,
   });
 

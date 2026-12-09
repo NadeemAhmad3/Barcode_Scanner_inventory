@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { deriveStockStatus, escapeCsvCell, normalizeBarcode } from './shared.js';
+import {
+  CreateProductSchema,
+  STANDARD_SIZES,
+  deriveStockStatus,
+  escapeCsvCell,
+  normalizeBarcode,
+} from './shared.js';
+
+describe('CreateProductSchema size & color', () => {
+  it('accepts standard and custom apparel sizes and colors', () => {
+    expect(STANDARD_SIZES).toEqual(['S', 'M', 'L', 'XL', 'XXL']);
+    const parsed = CreateProductSchema.parse({
+      name: 'Classic Oxford Shirt',
+      size: ' 3XL ',
+      color: ' Navy ',
+      generateInternalBarcode: true,
+    });
+    expect(parsed.size).toBe('3XL');
+    expect(parsed.color).toBe('Navy');
+  });
+});
 
 describe('normalizeBarcode', () => {
   it('strips CR/LF and trims whitespace', () => {
