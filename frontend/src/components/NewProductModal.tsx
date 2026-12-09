@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { PackagePlus, ScanBarcode, Sparkles, X } from 'lucide-react';
 import { STANDARD_SIZES, type ProductSummary } from '../shared.ts';
 import { api, ApiError } from '../api.ts';
+import { ColorSelector } from './SizeSelector.tsx';
 
 interface NewProductModalProps {
   initialBarcode?: string;
@@ -123,54 +124,40 @@ export function NewProductModal({
             />
           </div>
 
-          {/* Size & Color */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-            <div>
-              <label htmlFor="np-size" className="block text-xs font-semibold text-slate-700">
-                Size
-              </label>
-              <select
-                id="np-size"
-                value={sizeOption}
-                onChange={(e) => setSizeOption(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
-              >
-                <option value="">No size</option>
-                {STANDARD_SIZES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-                <option value="__CUSTOM__">+ Add another size...</option>
-              </select>
-              {sizeOption === '__CUSTOM__' && (
-                <input
-                  type="text"
-                  value={customSize}
-                  onChange={(e) => setCustomSize(e.target.value)}
-                  placeholder="e.g. 3XL, 32, Free Size"
-                  maxLength={32}
-                  required
-                  className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
-                />
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="np-color" className="block text-xs font-semibold text-slate-700">
-                Color <span className="font-normal text-slate-400">(Optional)</span>
-              </label>
+          {/* Size */}
+          <div>
+            <label htmlFor="np-size" className="block text-xs font-semibold text-slate-700">
+              Size
+            </label>
+            <select
+              id="np-size"
+              value={sizeOption}
+              onChange={(e) => setSizeOption(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+            >
+              <option value="">No size</option>
+              {STANDARD_SIZES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+              <option value="__CUSTOM__">+ Add another size...</option>
+            </select>
+            {sizeOption === '__CUSTOM__' && (
               <input
-                id="np-color"
                 type="text"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                placeholder="e.g. Navy, Charcoal, White"
-                maxLength={64}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                value={customSize}
+                onChange={(e) => setCustomSize(e.target.value)}
+                placeholder="e.g. 3XL, 32, Free Size"
+                maxLength={32}
+                required
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
               />
-            </div>
+            )}
           </div>
+
+          {/* Color Selector (Single / Multi-Color) */}
+          <ColorSelector value={color} onChange={setColor} />
 
           {/* Barcode with Clear Segmented Switch */}
           <div>

@@ -16,7 +16,7 @@ import { escapeCsvCell, type ProductSummary, type StockBatchDto } from '../share
 import { api, ApiError } from '../api.ts';
 import { BarcodeLabelModal } from './BarcodeLabelModal.tsx';
 import { EditProductModal } from './EditProductModal.tsx';
-import { SizeColorBadges, collectAvailableSizes } from './SizeSelector.tsx';
+import { SizeColorBadges, collectAvailableSizes, parseColorTokens } from './SizeSelector.tsx';
 
 interface InventoryTabProps {
   products: ProductSummary[];
@@ -44,7 +44,9 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
   const availableColors = useMemo(() => {
     const set = new Set<string>();
     for (const p of products) {
-      if (p.color?.trim()) set.add(p.color.trim());
+      for (const c of parseColorTokens(p.color)) {
+        set.add(c);
+      }
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [products]);
@@ -63,7 +65,12 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
     const list = products.filter((p) => {
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
       if (sizeFilter !== 'ALL' && (p.size ?? '') !== sizeFilter) return false;
-      if (colorFilter !== 'ALL' && (p.color ?? '') !== colorFilter) return false;
+      if (
+        colorFilter !== 'ALL' &&
+        !parseColorTokens(p.color).some((c) => c.toLowerCase() === colorFilter.toLowerCase())
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
