@@ -7,6 +7,7 @@ import {
   Download,
   Layers,
   Package,
+  Pencil,
   Printer,
   Search,
   Wallet,
@@ -14,6 +15,7 @@ import {
 import { escapeCsvCell, type ProductSummary, type StockBatchDto } from '../shared.ts';
 import { api, ApiError } from '../api.ts';
 import { BarcodeLabelModal } from './BarcodeLabelModal.tsx';
+import { EditProductModal } from './EditProductModal.tsx';
 import { SizeColorBadges, collectAvailableSizes } from './SizeSelector.tsx';
 
 interface InventoryTabProps {
@@ -29,13 +31,23 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [sizeFilter, setSizeFilter] = useState<string>('ALL');
+  const [colorFilter, setColorFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('name');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [batchesByProduct, setBatchesByProduct] = useState<Record<number, StockBatchDto[]>>({});
   const [labelProduct, setLabelProduct] = useState<ProductSummary | null>(null);
+  const [editProduct, setEditProduct] = useState<ProductSummary | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const availableSizes = useMemo(() => collectAvailableSizes(products), [products]);
+
+  const availableColors = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of products) {
+      if (p.color?.trim()) set.add(p.color.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [products]);
 
   const sizeBalances = useMemo(() => {
     const map = new Map<string, number>();
@@ -51,6 +63,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
     const list = products.filter((p) => {
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
       if (sizeFilter !== 'ALL' && (p.size ?? '') !== sizeFilter) return false;
+      if (colorFilter !== 'ALL' && (p.color ?? '') !== colorFilter) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -67,7 +80,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [products, search, sortBy, statusFilter, sizeFilter]);
+  }, [products, search, sortBy, statusFilter, sizeFilter, colorFilter]);
 
   const totals = useMemo(() => {
     let units = 0;
@@ -355,6 +368,22 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
               ))}
             </select>
 
+            {availableColors.length > 0 && (
+              <select
+                value={colorFilter}
+                onChange={(e) => setColorFilter(e.target.value)}
+                aria-label="Filter by color"
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+              >
+                <option value="ALL">All Colors</option>
+                {availableColors.map((c) => (
+                  <option key={c} value={c}>
+                    Color: {c}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
@@ -509,7 +538,15 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                       {p.activeBatchCount} {p.activeBatchCount === 1 ? 'batch' : 'batches'}
                     </button>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditProduct(p)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
                       <button
                         type="button"
                         onClick={() => setLabelProduct(p)}
@@ -673,6 +710,15 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
+                              onClick={() => setEditProduct(p)}
+                              title="Edit product"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
                               title="Print barcode label"
                               onClick={() => setLabelProduct(p)}
                               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:border-emerald-600 hover:bg-emerald-600 hover:text-white active:scale-[0.97]"
@@ -801,6 +847,17 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
 
       {labelProduct && (
         <BarcodeLabelModal product={labelProduct} onClose={() => setLabelProduct(null)} />
+      )}
+
+      {editProduct && (
+        <EditProductModal
+          product={editProduct}
+          onClose={() => setEditProduct(null)}
+          onSaved={() => {
+            setEditProduct(null);
+            onRefresh();
+          }}
+        />
       )}
     </div>
   );

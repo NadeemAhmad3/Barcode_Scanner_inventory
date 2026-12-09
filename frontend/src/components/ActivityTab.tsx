@@ -36,6 +36,9 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
   const [search, setSearch] = useState('');
   const [showAdjust, setShowAdjust] = useState(false);
   const [returningId, setReturningId] = useState<number | null>(null);
+  const [returnTarget, setReturnTarget] = useState<MovementDto | null>(null);
+  const [returnQty, setReturnQty] = useState('1');
+  const [returnNote, setReturnNote] = useState('');
   const [flash, setFlash] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Adjustment form state
@@ -105,19 +108,21 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
     };
   }, [movements]);
 
-  async function handleReturn(m: MovementDto) {
+  async function executeReturn(m: MovementDto, qty: number, customNote?: string) {
     setFlash(null);
     setReturningId(m.id);
     try {
       await api.returnStock({
         originalMovementId: m.id,
-        quantity: 1,
-        note: `Return from movement #${m.id}`,
+        quantity: qty,
+        note: customNote?.trim() || `Return from movement #${m.id}`,
         idempotencyKey: crypto.randomUUID(),
       });
+      setReturnTarget(null);
+      setReturnNote('');
       setFlash({
         type: 'success',
-        text: `Returned 1 unit of ${m.productName} back into stock.`,
+        text: `Returned ${qty} ${qty === 1 ? 'unit' : 'units'} of ${m.productName} back into stock.`,
       });
       await loadMovements();
       onStockUpdated();
@@ -129,6 +134,16 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
     } finally {
       setReturningId(null);
     }
+  }
+
+  function handleReturnClick(m: MovementDto) {
+    if (m.quantity <= 1) {
+      void executeReturn(m, 1);
+      return;
+    }
+    setReturnTarget(m);
+    setReturnQty('1');
+    setReturnNote('');
   }
 
   async function handleAdjustSubmit(e: FormEvent) {
@@ -614,11 +629,11 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
                       <button
                         type="button"
                         disabled={returningId === m.id}
-                        onClick={() => handleReturn(m)}
+                        onClick={() => handleReturnClick(m)}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
                       >
                         <RotateCcw className="h-3 w-3 text-amber-600" />
-                        {returningId === m.id ? 'Returning...' : 'Return 1'}
+                        {returningId === m.id ? 'Returning...' : m.quantity === 1 ? 'Return 1' : 'Return'}
                       </button>
                     )}
                   </div>
@@ -782,12 +797,12 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
                           <button
                             type="button"
                             disabled={returningId === m.id}
-                            onClick={() => handleReturn(m)}
-                            title="Return 1 unit to stock"
+                            onClick={() => handleReturnClick(m)}
+                            title={m.quantity === 1 ? 'Return 1 unit to stock' : 'Return units to stock'}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
                           >
                             <RotateCcw className="h-3 w-3 text-amber-600" />
-                            {returningId === m.id ? 'Returning...' : 'Return 1'}
+                            {returningId === m.id ? 'Returning...' : m.quantity === 1 ? 'Return 1' : 'Return'}
                           </button>
                         )}
                       </td>
@@ -806,6 +821,83 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
           <span>Filter: {TYPE_OPTIONS.find((o) => o.value === typeFilter)?.label ?? typeFilter}</span>
         </div>
       </section>
+
+      {returnTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setReturnTarget(null);
+          }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const qty = Math.max(1, Math.min(returnTarget.quantity, Number(returnQty) || 1));
+              void executeReturn(returnTarget, qty, returnNote);
+            }}
+            className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Customer Return</h3>
+                <p className="text-[11px] text-slate-500">{returnTarget.productName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReturnTarget(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3.5 p-5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Return Quantity (max {returnTarget.quantity})
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={returnTarget.quantity}
+                  required
+                  autoFocus
+                  value={returnQty}
+                  onChange={(e) => setReturnQty(e.target.value)}
+                  className="font-mono-num mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  Note <span className="font-normal text-slate-400">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={returnNote}
+                  onChange={(e) => setReturnNote(e.target.value)}
+                  placeholder="e.g. Size exchange / Customer return"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setReturnTarget(null)}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={returningId === returnTarget.id}
+                className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {returningId === returnTarget.id ? 'Returning...' : 'Confirm Return'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
