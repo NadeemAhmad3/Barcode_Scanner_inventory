@@ -18,7 +18,6 @@ import { useBarcodeScanner } from '../hooks/useBarcodeScanner.ts';
 import { playErrorBeep, playSuccessBeep } from '../utils/feedback.ts';
 import { CameraScannerModal } from './CameraScannerModal.tsx';
 import {
-  InlineColorEditor,
   InlineSizeEditor,
   SiblingSizeStrip,
   SizeColorBadges,
@@ -391,13 +390,6 @@ export function StockOutTab({
                 </div>
                 <div className="mt-2.5">
                   <InlineSizeEditor
-                    product={selectedProduct}
-                    onUpdated={(updated) => {
-                      setSelectedProduct(updated);
-                      onStockUpdated();
-                    }}
-                  />
-                  <InlineColorEditor
                     product={selectedProduct}
                     onUpdated={(updated) => {
                       setSelectedProduct(updated);
