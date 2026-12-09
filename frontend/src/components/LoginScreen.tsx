@@ -32,8 +32,8 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
   return (
     <div className="grid min-h-screen bg-[#F8FAFC] lg:grid-cols-12">
-      {/* Left Side (7 cols): Editorial Visual Panel */}
-      <div className="relative hidden overflow-hidden bg-[#0B1120] lg:col-span-7 lg:block">
+      {/* Left Side (6 cols / 50%): Editorial Boutique Panel */}
+      <div className="relative hidden overflow-hidden bg-[#0B1120] lg:col-span-6 lg:block">
         <img
           src="/login-hero.png"
           alt="JD Fashion LTD. flagship store interior"
@@ -41,53 +41,81 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0B1120]/95 via-[#0B1120]/25 to-[#0B1120]/45"
+          className="absolute inset-0 bg-gradient-to-t from-[#0B1120] via-[#0B1120]/35 to-[#0B1120]/50"
         />
 
-        <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
+        <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-12">
+          {/* Top Brand Mark */}
           <div className="flex items-center gap-3">
             <BrandLogo />
-            <span className="text-lg font-bold tracking-tight text-white">JD Fashion LTD.</span>
+            <div>
+              <div className="text-base font-bold tracking-tight text-white">JD Fashion LTD.</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">
+                Apparel Inventory
+              </div>
+            </div>
           </div>
 
-          <div className="max-w-lg">
-            <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">
+          {/* Bottom Organized Editorial Block */}
+          <div className="max-w-md">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="h-0.5 w-8 rounded-full bg-emerald-400" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
+                Store Operations
+              </span>
+            </div>
+
+            <h2 className="text-3xl font-semibold leading-[1.2] tracking-tight text-white">
               From rack to checkout, every garment accounted for.
             </h2>
-            <p className="mt-3.5 text-sm leading-relaxed text-slate-300">
-              Built for JD Fashion LTD. — fast hangtag barcode scanning, size and batch visibility,
-              and effortless daily store operations.
+
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Built for JD Fashion LTD. — fast hangtag scanning, size and batch visibility, and
+              effortless daily store operations.
             </p>
+
+            <div className="mt-6 grid grid-cols-3 gap-4 border-t border-white/15 pt-4 text-[11px]">
+              <div>
+                <div className="font-semibold text-white">Hangtag Scan</div>
+                <div className="mt-0.5 text-slate-400">Instant SKU lookup</div>
+              </div>
+              <div>
+                <div className="font-semibold text-white">Batch Layers</div>
+                <div className="mt-0.5 text-slate-400">Exact cost tracking</div>
+              </div>
+              <div>
+                <div className="font-semibold text-white">Live Stock</div>
+                <div className="mt-0.5 text-slate-400">Real-time store sync</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Right Side (5 cols): Framed Sign-In Card on #F8FAFC Canvas */}
-      <div className="flex flex-col justify-center bg-[#F8FAFC] px-6 py-10 sm:px-10 lg:col-span-5 lg:px-12">
-        <div className="mx-auto w-full max-w-[430px]">
-          {/* Mobile Brand Header */}
-          <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <BrandLogo size="sm" />
-            <span className="text-base font-bold tracking-tight text-slate-900">
-              JD Fashion LTD.
-            </span>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)]">
-            <div className="border-b border-slate-100 px-7 pt-7 pb-5 sm:px-8">
-              <div className="flex items-center justify-between">
+      {/* Right Side (6 cols / 50%): Grouped Sign-In Card */}
+      <div className="flex flex-col justify-center bg-[#F8FAFC] px-5 py-10 sm:px-10 lg:col-span-6 lg:px-14">
+        <div className="mx-auto w-full max-w-[420px]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_14px_40px_-14px_rgba(15,23,42,0.1)]">
+            {/* Grouped Card Header: Logo + Brand + Heading */}
+            <div className="border-b border-slate-100 px-7 pt-7 pb-6 sm:px-8">
+              <div className="flex items-center gap-3">
+                <BrandLogo size="sm" />
                 <div>
-                  <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                    Sign in to JD Fashion LTD.
-                  </h1>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Enter your credentials to access the store inventory system.
-                  </p>
-                </div>
-                <div className="hidden sm:block">
-                  <BrandLogo size="sm" />
+                  <div className="text-sm font-bold tracking-tight text-slate-900">
+                    JD Fashion LTD.
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-600">
+                    Store Portal
+                  </div>
                 </div>
               </div>
+
+              <h1 className="mt-5 text-xl font-bold tracking-tight text-slate-900">
+                Welcome back
+              </h1>
+              <p className="mt-1 text-xs text-slate-500">
+                Sign in with your administrator email and password to continue.
+              </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 px-7 py-6 sm:px-8">
@@ -99,7 +127,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
               <div>
                 <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700">
-                  Email
+                  Email Address
                 </label>
                 <div className="relative mt-1.5">
                   <Mail className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-400" />
@@ -111,7 +139,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
                     autoFocus
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
+                    placeholder="name@jdfashion.com"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-3 pr-3.5 pl-10 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
                   />
                 </div>
@@ -156,7 +184,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
             <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-7 py-3.5 text-xs text-slate-500 sm:px-8">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span>Access is managed by your workspace administrator.</span>
+              <span>Access is managed by your store administrator.</span>
             </div>
           </div>
         </div>
