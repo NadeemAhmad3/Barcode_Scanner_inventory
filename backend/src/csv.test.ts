@@ -24,12 +24,41 @@ describe('CSV reference template and parser', () => {
         quantity: 24,
         unitCostPrice: 850,
         sellingPrice: 1490,
-        lowStockThreshold: 6,
+        lowStockThreshold: 5,
+        lowStockThresholdProvided: true,
       });
       expect(result.rows[1]).toMatchObject({
         barcode: '8901001000012',
         quantity: 12,
         unitCostPrice: 920,
+        lowStockThreshold: 5,
+        lowStockThresholdProvided: false,
+        supplierNote: undefined,
+      });
+    }
+  });
+
+  it('defaults lowStockThreshold to 5 and treats supplier_note and other optional columns as optional', () => {
+    const minimalCsv = [
+      'barcode,name,quantity,unit_cost_price',
+      '8901001000099,Linen Kurta,15,1100',
+    ].join('\n');
+
+    const res = parseAndValidateProductCsv(minimalCsv);
+    expect(res.valid).toBe(true);
+    if (res.valid) {
+      expect(res.rows[0]).toMatchObject({
+        barcode: '8901001000099',
+        name: 'Linen Kurta',
+        quantity: 15,
+        unitCostPrice: 1100,
+        lowStockThreshold: 5,
+        lowStockThresholdProvided: false,
+        supplierNote: undefined,
+        size: undefined,
+        color: undefined,
+        location: undefined,
+        sellingPrice: undefined,
       });
     }
   });

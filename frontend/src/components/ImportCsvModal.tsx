@@ -19,19 +19,6 @@ interface ImportCsvModalProps {
   onImported: () => void;
 }
 
-const REFERENCE_COLUMNS = [
-  'barcode',
-  'name',
-  'size',
-  'color',
-  'location',
-  'quantity',
-  'unit_cost_price',
-  'selling_price',
-  'low_stock_threshold',
-  'supplier_note',
-];
-
 export function ImportCsvModal({ onClose, onImported }: ImportCsvModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -179,17 +166,6 @@ export function ImportCsvModal({ onClose, onImported }: ImportCsvModalProps) {
                 <Download className="h-3.5 w-3.5 text-emerald-600" />
                 {downloadingTemplate ? 'Downloading...' : 'Reference CSV'}
               </button>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {REFERENCE_COLUMNS.map((col) => (
-                <span
-                  key={col}
-                  className="font-mono-num rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600"
-                >
-                  {col}
-                </span>
-              ))}
             </div>
           </div>
 

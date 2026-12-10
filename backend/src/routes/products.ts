@@ -597,7 +597,7 @@ productsRouter.post(
               updates.push('selling_price = ?');
               params.push(row.sellingPrice);
             }
-            if (row.lowStockThreshold !== undefined) {
+            if (row.lowStockThresholdProvided) {
               updates.push('low_stock_threshold = ?');
               params.push(row.lowStockThreshold);
             }
@@ -662,7 +662,7 @@ productsRouter.post(
             row.size ?? null,
             row.color ?? null,
             row.location ?? null,
-            row.lowStockThreshold ?? 5,
+            row.lowStockThreshold,
             row.sellingPrice ?? null,
             now,
             now,

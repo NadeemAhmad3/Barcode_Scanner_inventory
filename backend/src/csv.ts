@@ -75,7 +75,8 @@ export interface ParsedCsvProductRow {
   quantity: number;
   unitCostPrice: number;
   sellingPrice?: number;
-  lowStockThreshold?: number;
+  lowStockThreshold: number;
+  lowStockThresholdProvided: boolean;
   supplierNote?: string;
 }
 
@@ -104,8 +105,8 @@ export function buildReferenceCsvTemplate(): string {
       24,
       850,
       1490,
-      6,
-      'Opening batch - Supplier A',
+      5,
+      'Opening stock - Supplier A',
     ],
     [
       '8901001000012',
@@ -116,15 +117,19 @@ export function buildReferenceCsvTemplate(): string {
       12,
       920,
       1490,
-      6,
-      'Next FIFO batch - Supplier B',
+      '',
+      '',
     ],
   ];
 
   const lines = [
     headerLine,
     ...exampleRows.map((row) =>
-      row.map((cell, idx) => escapeCsvCell(cell, idx >= 5 && idx <= 8)).join(','),
+      row
+        .map((cell, idx) =>
+          escapeCsvCell(cell, idx >= 5 && idx <= 8 && cell !== ''),
+        )
+        .join(','),
     ),
   ];
 
@@ -434,7 +439,8 @@ export function parseAndValidateProductCsv(rawCsv: string): CsvValidationResult 
       }
     }
 
-    let lowStockThreshold: number | undefined;
+    let lowStockThreshold = 5;
+    let lowStockThresholdProvided = false;
     if (rawThreshold) {
       const tRes = parseNumericCell(rawThreshold, 'Low stock threshold', {
         integer: true,
@@ -448,6 +454,7 @@ export function parseAndValidateProductCsv(rawCsv: string): CsvValidationResult 
         });
       } else {
         lowStockThreshold = tRes.value;
+        lowStockThresholdProvided = true;
       }
     }
 
@@ -462,6 +469,7 @@ export function parseAndValidateProductCsv(rawCsv: string): CsvValidationResult 
       unitCostPrice,
       sellingPrice,
       lowStockThreshold,
+      lowStockThresholdProvided,
       supplierNote: rawNote || undefined,
     });
   }
