@@ -34,7 +34,7 @@ app.use(
     },
   }),
 );
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '2mb' }));
 
 app.get(
   '/api/health',

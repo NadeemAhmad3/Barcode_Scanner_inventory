@@ -10,12 +10,14 @@ import {
   Pencil,
   Printer,
   Search,
+  Upload,
   Wallet,
 } from 'lucide-react';
 import { escapeCsvCell, type ProductSummary, type StockBatchDto } from '../shared.ts';
 import { api, ApiError } from '../api.ts';
 import { BarcodeLabelModal } from './BarcodeLabelModal.tsx';
 import { EditProductModal } from './EditProductModal.tsx';
+import { ImportCsvModal } from './ImportCsvModal.tsx';
 import {
   LocationBadge,
   SizeColorBadges,
@@ -44,6 +46,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
   const [batchesByProduct, setBatchesByProduct] = useState<Record<number, StockBatchDto[]>>({});
   const [labelProduct, setLabelProduct] = useState<ProductSummary | null>(null);
   const [editProduct, setEditProduct] = useState<ProductSummary | null>(null);
+  const [showImportCsv, setShowImportCsv] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const availableSizes = useMemo(() => collectAvailableSizes(products), [products]);
@@ -377,14 +380,24 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
               />
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
-            >
-              <Download className="h-3.5 w-3.5 text-emerald-600" />
-              Export CSV
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowImportCsv(true)}
+                className="inline-flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/80 sm:flex-none"
+              >
+                <Upload className="h-3.5 w-3.5 text-emerald-600" />
+                Import CSV
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 sm:flex-none"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-600" />
+                Export CSV
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -902,6 +915,15 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
           onClose={() => setEditProduct(null)}
           onSaved={() => {
             setEditProduct(null);
+            onRefresh();
+          }}
+        />
+      )}
+
+      {showImportCsv && (
+        <ImportCsvModal
+          onClose={() => setShowImportCsv(false)}
+          onImported={() => {
             onRefresh();
           }}
         />

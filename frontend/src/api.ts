@@ -71,6 +71,41 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+export interface CsvImportError {
+  row: number;
+  field?: string;
+  message: string;
+}
+
+export interface CsvImportSummary {
+  totalRows: number;
+  newProducts: number;
+  existingRestocks: number;
+  updatedMetadata: number;
+  totalUnitsAdded: number;
+  totalCostValue: number;
+}
+
+export interface CsvImportPreviewRow {
+  rowNumber: number;
+  barcode: string | null;
+  name: string;
+  size: string | null;
+  color: string | null;
+  location: string | null;
+  quantity: number;
+  unitCostPrice: number;
+  action: 'NEW_PRODUCT' | 'RESTOCK_BATCH' | 'UPDATE_METADATA';
+}
+
+export interface CsvImportResponse {
+  dryRun?: boolean;
+  valid?: boolean;
+  deduplicated?: boolean;
+  summary: CsvImportSummary;
+  preview?: CsvImportPreviewRow[];
+}
+
 export const api = {
   health: () => request<{ ok: boolean; database: string }>('/api/health'),
   login: (email: string, password: string) =>
@@ -105,6 +140,32 @@ export const api = {
     request<{ product: ProductSummary }>('/api/products', {
       method: 'POST',
       body: JSON.stringify(input),
+    }),
+  downloadImportTemplate: async () => {
+    const token = getStoredToken();
+    const res = await fetch(`${API_BASE}/api/products/import-template`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) {
+      if (res.status === 401) {
+        setStoredToken(null);
+        unauthorizedHandler?.();
+      }
+      throw new ApiError(res.status, `Failed to download template (${res.status})`);
+    }
+    return res.text();
+  },
+  importProductsCsv: (
+    csv: string,
+    opts?: { dryRun?: boolean; idempotencyKey?: string },
+  ) =>
+    request<CsvImportResponse>('/api/products/import-csv', {
+      method: 'POST',
+      body: JSON.stringify({
+        csv,
+        dryRun: opts?.dryRun ?? false,
+        idempotencyKey: opts?.idempotencyKey,
+      }),
     }),
   updateProduct: (productId: number, input: UpdateProductInput) =>
     request<{ product: ProductSummary }>(`/api/products/${productId}`, {
