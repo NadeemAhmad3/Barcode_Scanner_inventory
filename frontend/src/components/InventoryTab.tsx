@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
-  FileText,
   Layers,
   Package,
   Pencil,
@@ -35,6 +34,37 @@ interface InventoryTabProps {
 
 type SortKey = 'name' | 'qty-asc' | 'qty-desc' | 'value-desc';
 type StatusFilter = 'ALL' | 'OK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+
+const NOTE_PREVIEW_LIMIT = 72;
+
+function BatchNoteBox({
+  note,
+  expanded,
+  onToggle,
+}: {
+  note: string;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  const isLong = note.length > NOTE_PREVIEW_LIMIT;
+  return (
+    <div className="mt-2 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700 ring-1 ring-slate-200/70">
+      <div className="font-semibold text-slate-500">Note:</div>
+      <div className="mt-0.5 break-words">
+        {isLong && !expanded ? `${note.slice(0, NOTE_PREVIEW_LIMIT).trimEnd()}…` : note}
+        {isLong && (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="ml-1 inline text-[11px] font-semibold text-emerald-700 hover:underline"
+          >
+            {expanded ? 'Show less' : 'Read more'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps) {
   const [search, setSearch] = useState('');
@@ -634,19 +664,30 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                         batches.map((b, idx) => (
                           <div
                             key={b.id}
-                            className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50/60 px-3 py-2 text-[11px]"
+                            className="rounded-lg border border-slate-200/80 bg-white px-3 py-2 text-[11px]"
                           >
-                            <div>
-                              <span className="font-mono-num font-bold text-slate-900">
-                                Cost {b.unitCostPrice.toFixed(2)}
-                              </span>
-                              <span className="ml-2 text-slate-400">
-                                {idx === 0 ? 'Next FIFO' : `Queue #${idx + 1}`}
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <span className="font-mono-num font-bold text-slate-900">
+                                  Cost {b.unitCostPrice.toFixed(2)}
+                                </span>
+                                <span className="ml-2 text-slate-400">
+                                  {idx === 0 ? 'Next FIFO' : `Queue #${idx + 1}`}
+                                </span>
+                              </div>
+                              <span className="font-mono-num font-semibold text-emerald-700">
+                                {b.quantityRemaining}/{b.quantityInitial} left
                               </span>
                             </div>
-                            <span className="font-mono-num font-semibold text-emerald-700">
-                              {b.quantityRemaining}/{b.quantityInitial} left
-                            </span>
+                            {b.supplierNote && (
+                              <BatchNoteBox
+                                note={b.supplierNote}
+                                expanded={openNoteBatchId === b.id}
+                                onToggle={() =>
+                                  setOpenNoteBatchId((prev) => (prev === b.id ? null : b.id))
+                                }
+                              />
+                            )}
                           </div>
                         ))
                       )}
@@ -847,25 +888,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                                               {b.unitCostPrice.toFixed(2)}
                                             </div>
                                           </div>
-                                          <div className="flex flex-wrap items-center justify-end gap-1.5">
-                                            {b.supplierNote && (
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  setOpenNoteBatchId((prev) =>
-                                                    prev === b.id ? null : b.id,
-                                                  )
-                                                }
-                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
-                                                  openNoteBatchId === b.id
-                                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-                                                }`}
-                                              >
-                                                <FileText className="h-2.5 w-2.5" />
-                                                Note
-                                              </button>
-                                            )}
+                                          <div className="flex items-center gap-1.5">
                                             {b.unitCostPrice === 0 && (
                                               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                                                 Bonus
@@ -889,13 +912,16 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                                             className="h-full rounded-full bg-emerald-500"
                                           />
                                         </div>
-                                        {b.supplierNote && openNoteBatchId === b.id && (
-                                          <div className="mt-2.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700 ring-1 ring-slate-200/70">
-                                            <span className="font-semibold text-slate-500">
-                                              Note:{' '}
-                                            </span>
-                                            <span className="break-words">{b.supplierNote}</span>
-                                          </div>
+                                        {b.supplierNote && (
+                                          <BatchNoteBox
+                                            note={b.supplierNote}
+                                            expanded={openNoteBatchId === b.id}
+                                            onToggle={() =>
+                                              setOpenNoteBatchId((prev) =>
+                                                prev === b.id ? null : b.id,
+                                              )
+                                            }
+                                          />
                                         )}
                                       </div>
 
