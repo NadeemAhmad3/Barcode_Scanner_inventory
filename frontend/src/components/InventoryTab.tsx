@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  FileText,
   Layers,
   Package,
   Pencil,
@@ -47,6 +48,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
   const [labelProduct, setLabelProduct] = useState<ProductSummary | null>(null);
   const [editProduct, setEditProduct] = useState<ProductSummary | null>(null);
   const [showImportCsv, setShowImportCsv] = useState(false);
+  const [openNoteBatchId, setOpenNoteBatchId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const availableSizes = useMemo(() => collectAvailableSizes(products), [products]);
@@ -845,7 +847,25 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                                               {b.unitCostPrice.toFixed(2)}
                                             </div>
                                           </div>
-                                          <div className="flex items-center gap-1.5">
+                                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                            {b.supplierNote && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setOpenNoteBatchId((prev) =>
+                                                    prev === b.id ? null : b.id,
+                                                  )
+                                                }
+                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                                                  openNoteBatchId === b.id
+                                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                                                }`}
+                                              >
+                                                <FileText className="h-2.5 w-2.5" />
+                                                Note
+                                              </button>
+                                            )}
                                             {b.unitCostPrice === 0 && (
                                               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                                                 Bonus
@@ -869,12 +889,12 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                                             className="h-full rounded-full bg-emerald-500"
                                           />
                                         </div>
-                                        {b.supplierNote && (
-                                          <div
-                                            className="mt-2 truncate text-[11px] text-slate-500"
-                                            title={b.supplierNote}
-                                          >
-                                            {b.supplierNote}
+                                        {b.supplierNote && openNoteBatchId === b.id && (
+                                          <div className="mt-2.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700 ring-1 ring-slate-200/70">
+                                            <span className="font-semibold text-slate-500">
+                                              Note:{' '}
+                                            </span>
+                                            <span className="break-words">{b.supplierNote}</span>
                                           </div>
                                         )}
                                       </div>
