@@ -14,6 +14,7 @@ const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
   .filter(Boolean);
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -41,11 +42,11 @@ app.get(
     try {
       await pool.query('SELECT 1');
       res.json({ ok: true, database: 'connected', timestamp: new Date().toISOString() });
-    } catch (err) {
+    } catch {
       res.status(503).json({
         ok: false,
         database: 'disconnected',
-        error: err instanceof Error ? err.message : 'Unknown database error',
+        error: 'Database unavailable',
       });
     }
   }),

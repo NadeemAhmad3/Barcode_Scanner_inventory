@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import JsBarcode from 'jsbarcode';
 import { Printer, ScanBarcode, X } from 'lucide-react';
 import type { ProductSummary } from '../shared.ts';
@@ -18,6 +18,7 @@ function escapeHtml(text: string): string {
 
 export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const [barcodeError, setBarcodeError] = useState<string | null>(null);
   const code = product.barcode;
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
   }, [onClose]);
 
   useEffect(() => {
+    setBarcodeError(null);
     if (!code || !svgRef.current) return;
     try {
       JsBarcode(svgRef.current, code, {
@@ -43,7 +45,7 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
         lineColor: '#0F172A',
       });
     } catch {
-      // Fallback handled by SVG aria-label
+      setBarcodeError('Unable to render barcode for this code');
     }
   }, [code]);
 
@@ -154,10 +156,17 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
     doc.close();
 
     const win = iframe.contentWindow;
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      iframe.remove();
+    };
+    win.onafterprint = cleanup;
     setTimeout(() => {
       win.focus();
       win.print();
-      setTimeout(() => iframe.remove(), 1000);
+      setTimeout(cleanup, 60_000);
     }, 60);
   }
 
@@ -188,8 +197,12 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
         {/* Sticker Preview Stage: Barcode on Top, Title & Size on Bottom */}
         <div className="bg-slate-50/70 px-6 py-6">
           <div className="mx-auto flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-5 text-center shadow-xs">
-            {code ? (
+            {code && !barcodeError ? (
               <svg ref={svgRef} className="max-w-full" aria-label={`Barcode ${code}`} />
+            ) : barcodeError ? (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {barcodeError}
+              </div>
             ) : (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
                 This product has no barcode assigned yet.
@@ -225,7 +238,7 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
             </button>
             <button
               type="button"
-              disabled={!code}
+              disabled={!code || Boolean(barcodeError)}
               onClick={handlePrintLabel}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50"
             >

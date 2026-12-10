@@ -63,11 +63,24 @@ export function useBarcodeScanner({
 
       const target = e.target as HTMLElement | null;
       const isBarcodeInput = target?.dataset?.barcodeInput === 'true';
-      const isTextInput =
-        !isBarcodeInput &&
-        (target?.tagName === 'INPUT' ||
-          target?.tagName === 'TEXTAREA' ||
-          target?.isContentEditable);
+      const inModal = Boolean(target?.closest('.fixed.inset-0') || document.querySelector('.fixed.inset-0'));
+      if (inModal) {
+        resetBuffer();
+        return;
+      }
+
+      const isFormField =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        Boolean(target?.isContentEditable);
+
+      // Inside [data-barcode-input="true"], let the form's onSubmit handle Enter so both
+      // scanner bursts and manual single-match searches work cleanly without double-firing.
+      if (isBarcodeInput || isFormField) {
+        resetBuffer();
+        return;
+      }
 
       const now = Date.now();
 
@@ -82,12 +95,6 @@ export function useBarcodeScanner({
       }
 
       if (e.key.length !== 1) return;
-
-      // Inside regular inputs, only capture if inter-key speed clearly indicates a scanner burst
-      if (isTextInput && now - lastKeyTime > maxInterKeyMs && buffer.length === 0) {
-        lastKeyTime = now;
-        return;
-      }
 
       if (buffer.length > 0 && now - lastKeyTime > maxInterKeyMs) {
         buffer = '';

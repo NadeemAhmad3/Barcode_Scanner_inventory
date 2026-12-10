@@ -29,6 +29,11 @@ const MAX_LOGIN_ATTEMPTS = 15;
 
 function checkLoginRateLimit(ip: string): boolean {
   const now = Date.now();
+  if (loginAttempts.size > 500) {
+    for (const [key, val] of loginAttempts.entries()) {
+      if (val.resetAt <= now) loginAttempts.delete(key);
+    }
+  }
   const entry = loginAttempts.get(ip);
   if (!entry || entry.resetAt <= now) {
     loginAttempts.set(ip, { count: 1, resetAt: now + LOGIN_WINDOW_MS });

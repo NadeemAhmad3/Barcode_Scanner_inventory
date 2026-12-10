@@ -254,8 +254,8 @@ stockRouter.post(
       }
 
       const batchQuery = data.batchId
-        ? 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND id = ? AND quantity_remaining > 0'
-        : 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND quantity_remaining > 0 ORDER BY received_at ASC, id ASC';
+        ? 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND id = ? AND quantity_remaining > 0 FOR UPDATE'
+        : 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND quantity_remaining > 0 ORDER BY received_at ASC, id ASC FOR UPDATE';
       const batchParams = data.batchId ? [data.productId, data.batchId] : [data.productId];
 
       const [batchRows] = await conn.query<BatchFifoRow[]>(batchQuery, batchParams);
@@ -392,13 +392,30 @@ stockRouter.post(
         [orig.id],
       );
 
+      const [priorReturnAllocs] = await conn.query<mysql.RowDataPacket[]>(
+        `SELECT mba.batch_id, COALESCE(SUM(mba.quantity_deducted), 0) AS returned_qty
+         FROM movement_batch_allocations mba
+         INNER JOIN stock_movements sm ON sm.id = mba.movement_id
+         WHERE sm.original_movement_id = ? AND sm.type = 'RETURN'
+         GROUP BY mba.batch_id`,
+        [orig.id],
+      );
+      const returnedByBatch = new Map<number, number>();
+      for (const row of priorReturnAllocs) {
+        returnedByBatch.set(Number(row.batch_id), Number(row.returned_qty ?? 0));
+      }
+
       let remainingToRestore = data.quantity;
       let totalRestoredCost = 0;
       const restoredAllocs: AllocationRow[] = [];
 
       for (const alloc of allocRows) {
         if (remainingToRestore <= 0) break;
-        const restoreQty = Math.min(alloc.quantity_deducted, remainingToRestore);
+        const alreadyRestoredForBatch = returnedByBatch.get(alloc.batch_id) ?? 0;
+        const batchReturnable = Math.max(0, alloc.quantity_deducted - alreadyRestoredForBatch);
+        if (batchReturnable <= 0) continue;
+
+        const restoreQty = Math.min(batchReturnable, remainingToRestore);
         await conn.query(
           'UPDATE stock_batches SET quantity_remaining = quantity_remaining + ? WHERE id = ?',
           [restoreQty, alloc.batch_id],
@@ -487,8 +504,8 @@ stockRouter.post(
 
       if (data.direction === 'OUT') {
         const batchQuery = data.batchId
-          ? 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND id = ? AND quantity_remaining > 0'
-          : 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND quantity_remaining > 0 ORDER BY received_at ASC, id ASC';
+          ? 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND id = ? AND quantity_remaining > 0 FOR UPDATE'
+          : 'SELECT id, unit_cost_price, quantity_remaining FROM stock_batches WHERE product_id = ? AND quantity_remaining > 0 ORDER BY received_at ASC, id ASC FOR UPDATE';
         const batchParams = data.batchId ? [data.productId, data.batchId] : [data.productId];
         const [batchRows] = await conn.query<BatchFifoRow[]>(batchQuery, batchParams);
 
@@ -507,10 +524,13 @@ stockRouter.post(
         }
 
         for (const alloc of plan.allocations) {
-          await conn.query(
+          const [upd] = await conn.query<mysql.ResultSetHeader>(
             'UPDATE stock_batches SET quantity_remaining = quantity_remaining - ? WHERE id = ? AND quantity_remaining >= ?',
             [alloc.quantityDeducted, alloc.batchId, alloc.quantityDeducted],
           );
+          if (upd.affectedRows !== 1) {
+            throw new HttpError(409, 'Concurrent stock update detected; please retry');
+          }
         }
 
         const [movRes] = await conn.query<mysql.ResultSetHeader>(

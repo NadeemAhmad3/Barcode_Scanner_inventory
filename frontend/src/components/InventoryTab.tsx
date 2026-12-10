@@ -171,9 +171,14 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       setExpandedId(null);
       return;
     }
+    setActionError(null);
     setExpandedId(productId);
-    const res = await api.getProductBatches(productId);
-    setBatchesByProduct((prev) => ({ ...prev, [productId]: res.batches }));
+    try {
+      const res = await api.getProductBatches(productId);
+      setBatchesByProduct((prev) => ({ ...prev, [productId]: res.batches }));
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Unable to load product batches');
+    }
   }
 
   async function handleArchive(product: ProductSummary) {

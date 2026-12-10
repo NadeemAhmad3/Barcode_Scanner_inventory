@@ -57,6 +57,7 @@ export function StockInTab({
 
   const scanInputRef = useRef<HTMLInputElement>(null);
   const qtyInputRef = useRef<HTMLInputElement>(null);
+  const loadSeqRef = useRef(0);
 
   const focusScanner = useCallback(() => {
     setTimeout(() => {
@@ -66,7 +67,9 @@ export function StockInTab({
 
   const loadProduct = useCallback(
     async (product: ProductSummary, preloadedBatches?: StockBatchDto[]) => {
+      const seq = ++loadSeqRef.current;
       setSelectedProduct(product);
+      setBatches(preloadedBatches ?? []);
       setQuantity('1');
       setUnitCostPrice(
         product.lastUnitCostPrice !== null ? String(product.lastUnitCostPrice) : '0',
@@ -75,11 +78,18 @@ export function StockInTab({
       setIdempotencyKey(crypto.randomUUID());
       setFlash(null);
 
-      if (preloadedBatches) {
-        setBatches(preloadedBatches);
-      } else {
-        const res = await api.getProductBatches(product.id);
-        setBatches(res.batches);
+      if (!preloadedBatches) {
+        try {
+          const res = await api.getProductBatches(product.id);
+          if (loadSeqRef.current !== seq) return;
+          setBatches(res.batches);
+        } catch (err) {
+          if (loadSeqRef.current !== seq) return;
+          setFlash({
+            type: 'error',
+            text: err instanceof ApiError ? err.message : 'Unable to load product batches',
+          });
+        }
       }
 
       setTimeout(() => {

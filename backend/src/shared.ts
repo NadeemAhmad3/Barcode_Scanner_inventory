@@ -167,8 +167,8 @@ export const UpdateProductSchema = z.object({
   size: z.string().trim().max(32).nullable().optional(),
   color: z.string().trim().max(64).nullable().optional(),
   location: z.string().trim().max(128).nullable().optional(),
-  lowStockThreshold: z.number().int().min(0).optional(),
-  sellingPrice: z.number().nonnegative().nullable().optional(),
+  lowStockThreshold: z.number().int().min(0).max(MAX_QTY).optional(),
+  sellingPrice: z.number().nonnegative().max(MAX_PRICE).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateProductInput = z.infer<typeof UpdateProductSchema>;

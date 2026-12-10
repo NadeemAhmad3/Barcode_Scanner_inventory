@@ -56,6 +56,11 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
     try {
       const res = await api.listMovements({ type: typeFilter, search, limit: 100 });
       setMovements(res.movements);
+    } catch (err) {
+      setFlash({
+        type: 'error',
+        text: err instanceof ApiError ? err.message : 'Unable to load activity ledger',
+      });
     } finally {
       setLoading(false);
     }
@@ -64,6 +69,16 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
   useEffect(() => {
     loadMovements();
   }, [loadMovements]);
+
+  const returnedByMovementId = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const m of movements) {
+      if (m.type === 'RETURN' && m.originalMovementId !== null) {
+        map.set(m.originalMovementId, (map.get(m.originalMovementId) ?? 0) + m.quantity);
+      }
+    }
+    return map;
+  }, [movements]);
 
   const metrics = useMemo(() => {
     let inCount = 0;
@@ -88,6 +103,10 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
         const rev = m.quantity * m.unitSellingPrice;
         totalRevenue += rev;
         totalProfit += rev - m.totalCostValue;
+      } else if (m.type === 'RETURN' && m.unitSellingPrice !== null) {
+        const rev = m.quantity * m.unitSellingPrice;
+        totalRevenue -= rev;
+        totalProfit -= rev - m.totalCostValue;
       }
     }
 
@@ -625,17 +644,34 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
                       )}
                     </div>
 
-                    {m.type === 'STOCK_OUT' && (
-                      <button
-                        type="button"
-                        disabled={returningId === m.id}
-                        onClick={() => handleReturnClick(m)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
-                      >
-                        <RotateCcw className="h-3 w-3 text-amber-600" />
-                        {returningId === m.id ? 'Returning...' : m.quantity === 1 ? 'Return 1' : 'Return'}
-                      </button>
-                    )}
+                    {m.type === 'STOCK_OUT' && (() => {
+                      const remainingReturnable = Math.max(
+                        0,
+                        m.quantity - (returnedByMovementId.get(m.id) ?? 0),
+                      );
+                      if (remainingReturnable === 0) {
+                        return (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+                            Returned
+                          </span>
+                        );
+                      }
+                      return (
+                        <button
+                          type="button"
+                          disabled={returningId === m.id}
+                          onClick={() => handleReturnClick(m)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                        >
+                          <RotateCcw className="h-3 w-3 text-amber-600" />
+                          {returningId === m.id
+                            ? 'Returning...'
+                            : remainingReturnable === 1
+                              ? 'Return 1'
+                              : 'Return'}
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   {m.note && <div className="text-[11px] text-slate-400">{m.note}</div>}
@@ -793,18 +829,39 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
                       </td>
 
                       <td className="px-5 py-3 text-right">
-                        {m.type === 'STOCK_OUT' && (
-                          <button
-                            type="button"
-                            disabled={returningId === m.id}
-                            onClick={() => handleReturnClick(m)}
-                            title={m.quantity === 1 ? 'Return 1 unit to stock' : 'Return units to stock'}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
-                          >
-                            <RotateCcw className="h-3 w-3 text-amber-600" />
-                            {returningId === m.id ? 'Returning...' : m.quantity === 1 ? 'Return 1' : 'Return'}
-                          </button>
-                        )}
+                        {m.type === 'STOCK_OUT' && (() => {
+                          const remainingReturnable = Math.max(
+                            0,
+                            m.quantity - (returnedByMovementId.get(m.id) ?? 0),
+                          );
+                          if (remainingReturnable === 0) {
+                            return (
+                              <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">
+                                Returned
+                              </span>
+                            );
+                          }
+                          return (
+                            <button
+                              type="button"
+                              disabled={returningId === m.id}
+                              onClick={() => handleReturnClick(m)}
+                              title={
+                                remainingReturnable === 1
+                                  ? 'Return 1 unit to stock'
+                                  : 'Return units to stock'
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50"
+                            >
+                              <RotateCcw className="h-3 w-3 text-amber-600" />
+                              {returningId === m.id
+                                ? 'Returning...'
+                                : remainingReturnable === 1
+                                  ? 'Return 1'
+                                  : 'Return'}
+                            </button>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -822,82 +879,88 @@ export function ActivityTab({ products, onStockUpdated }: ActivityTabProps) {
         </div>
       </section>
 
-      {returnTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setReturnTarget(null);
-          }}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const qty = Math.max(1, Math.min(returnTarget.quantity, Number(returnQty) || 1));
-              void executeReturn(returnTarget, qty, returnNote);
+      {returnTarget && (() => {
+        const maxReturnable = Math.max(
+          1,
+          returnTarget.quantity - (returnedByMovementId.get(returnTarget.id) ?? 0),
+        );
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setReturnTarget(null);
             }}
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">Customer Return</h3>
-                <p className="text-[11px] text-slate-500">{returnTarget.productName}</p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const qty = Math.max(1, Math.min(maxReturnable, Number(returnQty) || 1));
+                void executeReturn(returnTarget, qty, returnNote);
+              }}
+              className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-5 py-3.5">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Customer Return</h3>
+                  <p className="text-[11px] text-slate-500">{returnTarget.productName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReturnTarget(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setReturnTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="space-y-3.5 p-5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Return Quantity (max {returnTarget.quantity})
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={returnTarget.quantity}
-                  required
-                  autoFocus
-                  value={returnQty}
-                  onChange={(e) => setReturnQty(e.target.value)}
-                  className="font-mono-num mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
-                />
+              <div className="space-y-3.5 p-5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Return Quantity (max {maxReturnable})
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={maxReturnable}
+                    required
+                    autoFocus
+                    value={returnQty}
+                    onChange={(e) => setReturnQty(e.target.value)}
+                    className="font-mono-num mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-bold text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Note <span className="font-normal text-slate-400">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={returnNote}
+                    onChange={(e) => setReturnNote(e.target.value)}
+                    placeholder="e.g. Size exchange / Customer return"
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700">
-                  Note <span className="font-normal text-slate-400">(Optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={returnNote}
-                  onChange={(e) => setReturnNote(e.target.value)}
-                  placeholder="e.g. Size exchange / Customer return"
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
-                />
+              <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => setReturnTarget(null)}
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={returningId === returnTarget.id}
+                  className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+                >
+                  {returningId === returnTarget.id ? 'Returning...' : 'Confirm Return'}
+                </button>
               </div>
-            </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5">
-              <button
-                type="button"
-                onClick={() => setReturnTarget(null)}
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={returningId === returnTarget.id}
-                className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
-              >
-                {returningId === returnTarget.id ? 'Returning...' : 'Confirm Return'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+            </form>
+          </div>
+        );
+      })()}
     </div>
   );
 }
