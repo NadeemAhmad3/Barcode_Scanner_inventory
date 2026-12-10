@@ -869,6 +869,14 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                                             className="h-full rounded-full bg-emerald-500"
                                           />
                                         </div>
+                                        {b.supplierNote && (
+                                          <div
+                                            className="mt-2 truncate text-[11px] text-slate-500"
+                                            title={b.supplierNote}
+                                          >
+                                            {b.supplierNote}
+                                          </div>
+                                        )}
                                       </div>
 
                                       <div className="font-mono-num mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
