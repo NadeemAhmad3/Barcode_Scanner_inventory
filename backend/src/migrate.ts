@@ -51,7 +51,16 @@ async function migrate(): Promise<void> {
       }
 
       const sql = await fs.readFile(path.join(migrationsDir, file), 'utf8');
-      await adminConn.query(sql);
+      const statements = sql
+        .split('\n')
+        .filter((line) => !line.trimStart().startsWith('--'))
+        .join('\n')
+        .split(';')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      for (const stmt of statements) {
+        await adminConn.query(stmt);
+      }
       await adminConn.query(
         'INSERT INTO schema_migrations (filename, applied_at) VALUES (?, ?)',
         [file, formatUtcForMysql()],

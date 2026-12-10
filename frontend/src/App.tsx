@@ -386,6 +386,7 @@ export function App() {
       {showNewProduct && (
         <NewProductModal
           initialBarcode={prefillBarcode}
+          products={products}
           onClose={() => {
             setShowNewProduct(false);
             setPrefillBarcode('');

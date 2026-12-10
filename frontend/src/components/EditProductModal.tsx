@@ -1,15 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { STANDARD_SIZES, type ProductSummary } from '../shared.ts';
 import { api, ApiError } from '../api.ts';
+import { LocationCombobox, collectAvailableLocations } from './SizeSelector.tsx';
 
 interface EditProductModalProps {
   product: ProductSummary;
+  products?: readonly ProductSummary[];
   onClose: () => void;
   onSaved: (updated: ProductSummary) => void;
 }
 
-export function EditProductModal({ product, onClose, onSaved }: EditProductModalProps) {
+export function EditProductModal({
+  product,
+  products = [],
+  onClose,
+  onSaved,
+}: EditProductModalProps) {
   const isStd = !product.size || (STANDARD_SIZES as readonly string[]).includes(product.size);
   const [name, setName] = useState(product.name);
   const [sizeOption, setSizeOption] = useState<string>(
@@ -17,6 +24,8 @@ export function EditProductModal({ product, onClose, onSaved }: EditProductModal
   );
   const [customSize, setCustomSize] = useState(!isStd && product.size ? product.size : '');
   const [color, setColor] = useState(product.color ?? '');
+  const [location, setLocation] = useState(product.location ?? '');
+  const locationOptions = useMemo(() => collectAvailableLocations(products), [products]);
   const [lowStockThreshold, setLowStockThreshold] = useState(String(product.lowStockThreshold));
   const [sellingPrice, setSellingPrice] = useState(
     product.sellingPrice !== null ? String(product.sellingPrice) : '',
@@ -49,6 +58,7 @@ export function EditProductModal({ product, onClose, onSaved }: EditProductModal
         name: name.trim(),
         size: resolvedSize,
         color: color.trim() || null,
+        location: location.trim() || null,
         lowStockThreshold: Number(lowStockThreshold) || 0,
         sellingPrice: sellingPrice.trim() ? Number(sellingPrice) : null,
       });
@@ -158,6 +168,19 @@ export function EditProductModal({ product, onClose, onSaved }: EditProductModal
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="ep-location" className="block text-xs font-semibold text-slate-700">
+              Location <span className="font-normal text-slate-400">(Optional)</span>
+            </label>
+            <LocationCombobox
+              id="ep-location"
+              value={location}
+              onChange={setLocation}
+              options={locationOptions}
+              className="mt-1.5"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3.5">

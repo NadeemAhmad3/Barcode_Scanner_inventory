@@ -16,7 +16,13 @@ import { escapeCsvCell, type ProductSummary, type StockBatchDto } from '../share
 import { api, ApiError } from '../api.ts';
 import { BarcodeLabelModal } from './BarcodeLabelModal.tsx';
 import { EditProductModal } from './EditProductModal.tsx';
-import { SizeColorBadges, collectAvailableSizes } from './SizeSelector.tsx';
+import {
+  LocationBadge,
+  SizeColorBadges,
+  collectAvailableLocations,
+  collectAvailableSizes,
+  matchesSizeFilter,
+} from './SizeSelector.tsx';
 
 interface InventoryTabProps {
   products: ProductSummary[];
@@ -32,6 +38,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [sizeFilter, setSizeFilter] = useState<string>('ALL');
   const [colorFilter, setColorFilter] = useState<string>('ALL');
+  const [locationFilter, setLocationFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortKey>('name');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [batchesByProduct, setBatchesByProduct] = useState<Record<number, StockBatchDto[]>>({});
@@ -49,6 +56,8 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [products]);
 
+  const availableLocations = useMemo(() => collectAvailableLocations(products), [products]);
+
   const sizeBalances = useMemo(() => {
     const map = new Map<string, number>();
     for (const p of products) {
@@ -62,14 +71,21 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
     const q = search.trim().toLowerCase();
     const list = products.filter((p) => {
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
-      if (sizeFilter !== 'ALL' && (p.size ?? '') !== sizeFilter) return false;
-      if (colorFilter !== 'ALL' && (p.color ?? '') !== colorFilter) return false;
+      if (!matchesSizeFilter(p.size, sizeFilter)) return false;
+      if (colorFilter !== 'ALL' && (p.color?.trim() ?? '') !== colorFilter) return false;
+      if (
+        locationFilter !== 'ALL' &&
+        (p.location?.trim() ?? '').toLowerCase() !== locationFilter.toLowerCase()
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
         (p.barcode && p.barcode.toLowerCase().includes(q)) ||
         (p.size && p.size.toLowerCase().includes(q)) ||
-        (p.color && p.color.toLowerCase().includes(q))
+        (p.color && p.color.toLowerCase().includes(q)) ||
+        (p.location && p.location.toLowerCase().includes(q))
       );
     });
 
@@ -80,7 +96,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [products, search, sortBy, statusFilter, sizeFilter, colorFilter]);
+  }, [products, search, sortBy, statusFilter, sizeFilter, colorFilter, locationFilter]);
 
   const totals = useMemo(() => {
     let units = 0;
@@ -118,6 +134,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       'Product Name',
       'Size',
       'Color',
+      'Location',
       'Barcode',
       'Total Quantity',
       'Avg Unit Cost',
@@ -130,6 +147,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       escapeCsvCell(p.name),
       escapeCsvCell(p.size ?? ''),
       escapeCsvCell(p.color ?? ''),
+      escapeCsvCell(p.location ?? ''),
       escapeCsvCell(p.barcode ?? ''),
       escapeCsvCell(p.totalQuantity, true),
       escapeCsvCell(p.avgUnitCost.toFixed(2), true),
@@ -349,7 +367,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search apparel by style, size, color, or barcode..."
+                placeholder="Search apparel by style, size, color, location, or barcode..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-4 pl-10 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/15"
               />
             </div>
@@ -395,6 +413,22 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
               </select>
             )}
 
+            {availableLocations.length > 0 && (
+              <select
+                value={locationFilter}
+                onChange={(e) => setLocationFilter(e.target.value)}
+                aria-label="Filter by location"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-600"
+              >
+                <option value="ALL">All Locations</option>
+                {availableLocations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    Loc: {loc}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
@@ -429,13 +463,16 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
             </span>
             {sizeBalances.map(([sizeLabel, qty]) => {
               const filterVal = sizeLabel === 'Unassigned' ? '' : sizeLabel;
-              const isSelected = sizeFilter === filterVal && filterVal !== '';
+              const canonicalVal = filterVal
+                ? (availableSizes.find((s) => s.toLowerCase() === filterVal.toLowerCase()) ?? filterVal)
+                : '';
+              const isSelected = canonicalVal !== '' && matchesSizeFilter(canonicalVal, sizeFilter);
               return (
                 <button
                   key={sizeLabel}
                   type="button"
-                  disabled={!filterVal}
-                  onClick={() => setSizeFilter(isSelected ? 'ALL' : filterVal)}
+                  disabled={!canonicalVal}
+                  onClick={() => setSizeFilter(isSelected ? 'ALL' : canonicalVal)}
                   className={`font-mono-num inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                     isSelected
                       ? 'bg-slate-900 text-white'
@@ -488,6 +525,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-xs font-semibold text-slate-900">{p.name}</span>
                           <SizeColorBadges size={p.size} color={p.color} />
+                          <LocationBadge location={p.location} />
                         </div>
                         <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
                           {p.barcode ?? 'No barcode'}
@@ -663,6 +701,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
                                   {p.name}
                                 </span>
                                 <SizeColorBadges size={p.size} color={p.color} />
+                                <LocationBadge location={p.location} />
                               </div>
                               <div className="font-mono-num text-[11px] text-slate-400">
                                 {p.barcode ?? 'No barcode'}
@@ -854,6 +893,7 @@ export function InventoryTab({ products, loading, onRefresh }: InventoryTabProps
       {editProduct && (
         <EditProductModal
           product={editProduct}
+          products={products}
           onClose={() => setEditProduct(null)}
           onSaved={() => {
             setEditProduct(null);

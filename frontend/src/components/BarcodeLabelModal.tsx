@@ -8,6 +8,14 @@ interface BarcodeLabelModalProps {
   onClose: () => void;
 }
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const code = product.barcode;
@@ -26,11 +34,11 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
       JsBarcode(svgRef.current, code, {
         format: 'CODE128',
         width: 2,
-        height: 54,
+        height: 52,
         displayValue: true,
         font: 'JetBrains Mono, monospace',
         fontSize: 13,
-        margin: 8,
+        margin: 6,
         background: '#ffffff',
         lineColor: '#0F172A',
       });
@@ -38,6 +46,120 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
       // Fallback handled by SVG aria-label
     }
   }, [code]);
+
+  const metaLine = [product.size ? `Size: ${product.size}` : null, product.color]
+    .filter(Boolean)
+    .join(' · ');
+
+  function handlePrintLabel() {
+    if (!code || !svgRef.current) return;
+
+    const svgMarkup = svgRef.current.outerHTML;
+    const priceMarkup =
+      product.sellingPrice !== null
+        ? `<div class="price">Price: ${product.sellingPrice.toFixed(2)}</div>`
+        : '';
+    const metaMarkup = metaLine ? `<div class="meta">${escapeHtml(metaLine)}</div>` : '';
+
+    const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(product.name)}</title>
+    <style>
+      @page {
+        size: 76mm 51mm;
+        margin: 2mm;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0F172A;
+      }
+      .label {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 2mm;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .barcode svg {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
+      .title {
+        margin-top: 2mm;
+        font-size: 11pt;
+        font-weight: 700;
+        line-height: 1.2;
+        max-width: 100%;
+        word-break: break-word;
+      }
+      .meta {
+        margin-top: 1mm;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 9pt;
+        font-weight: 600;
+        color: #334155;
+      }
+      .price {
+        margin-top: 1mm;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 9pt;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="label">
+      <div class="barcode">${svgMarkup}</div>
+      <div class="title">${escapeHtml(product.name)}</div>
+      ${metaMarkup}
+      ${priceMarkup}
+    </div>
+  </body>
+</html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      iframe.remove();
+      return;
+    }
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const win = iframe.contentWindow;
+    setTimeout(() => {
+      win.focus();
+      win.print();
+      setTimeout(() => iframe.remove(), 1000);
+    }, 60);
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
@@ -63,22 +185,21 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
           </button>
         </div>
 
-        {/* Sticker Preview Stage */}
+        {/* Sticker Preview Stage: Barcode on Top, Title & Size on Bottom */}
         <div className="bg-slate-50/70 px-6 py-6">
-          <div className="print-label-area mx-auto flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-5 text-center shadow-xs">
-            <div className="text-sm font-bold text-slate-900">{product.name}</div>
-            {(product.size || product.color) && (
-              <div className="font-mono-num mt-1 text-[11px] font-semibold text-slate-600">
-                {[product.size ? `Size: ${product.size}` : null, product.color]
-                  .filter(Boolean)
-                  .join(' · ')}
+          <div className="mx-auto flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-5 text-center shadow-xs">
+            {code ? (
+              <svg ref={svgRef} className="max-w-full" aria-label={`Barcode ${code}`} />
+            ) : (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
+                This product has no barcode assigned yet.
               </div>
             )}
-            {code ? (
-              <svg ref={svgRef} className="mt-2 max-w-full" aria-label={`Barcode ${code}`} />
-            ) : (
-              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">
-                This product has no barcode assigned yet.
+
+            <div className="mt-2.5 text-sm font-bold text-slate-900">{product.name}</div>
+            {metaLine && (
+              <div className="font-mono-num mt-1 text-[11px] font-semibold text-slate-600">
+                {metaLine}
               </div>
             )}
             {product.sellingPrice !== null && (
@@ -105,7 +226,7 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
             <button
               type="button"
               disabled={!code}
-              onClick={() => window.print()}
+              onClick={handlePrintLabel}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50"
             >
               <Printer className="h-3.5 w-3.5" />

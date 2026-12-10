@@ -18,10 +18,13 @@ import { useBarcodeScanner } from '../hooks/useBarcodeScanner.ts';
 import { playErrorBeep, playSuccessBeep } from '../utils/feedback.ts';
 import { CameraScannerModal } from './CameraScannerModal.tsx';
 import {
+  InlineLocationEditor,
   InlineSizeEditor,
+  LocationBadge,
   SiblingSizeStrip,
   SizeColorBadges,
   collectAvailableSizes,
+  matchesSizeFilter,
 } from './SizeSelector.tsx';
 
 interface StockOutTabProps {
@@ -256,13 +259,14 @@ export function StockOutTab({
     return products.filter((p) => {
       if (shelfFilter === 'IN_STOCK' && p.totalQuantity === 0) return false;
       if (shelfFilter === 'LOW_STOCK' && p.status !== 'LOW_STOCK') return false;
-      if (sizeFilter !== 'ALL' && (p.size ?? '') !== sizeFilter) return false;
+      if (!matchesSizeFilter(p.size, sizeFilter)) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
         (p.barcode && p.barcode.toLowerCase().includes(q)) ||
         (p.size && p.size.toLowerCase().includes(q)) ||
-        (p.color && p.color.toLowerCase().includes(q))
+        (p.color && p.color.toLowerCase().includes(q)) ||
+        (p.location && p.location.toLowerCase().includes(q))
       );
     });
   }, [products, shelfFilter, sizeFilter, barcodeInput]);
@@ -387,10 +391,19 @@ export function StockOutTab({
                     <strong className="text-slate-900">{selectedProduct.totalQuantity}</strong>
                   </span>
                   <SizeColorBadges size={selectedProduct.size} color={selectedProduct.color} />
+                  <LocationBadge location={selectedProduct.location} />
                 </div>
                 <div className="mt-2.5">
                   <InlineSizeEditor
                     product={selectedProduct}
+                    onUpdated={(updated) => {
+                      setSelectedProduct(updated);
+                      onStockUpdated();
+                    }}
+                  />
+                  <InlineLocationEditor
+                    product={selectedProduct}
+                    products={products}
                     onUpdated={(updated) => {
                       setSelectedProduct(updated);
                       onStockUpdated();
@@ -684,6 +697,7 @@ export function StockOutTab({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate text-xs font-semibold text-slate-900">{p.name}</span>
                           <SizeColorBadges size={p.size} color={p.color} />
+                          <LocationBadge location={p.location} />
                         </div>
                         <div className="font-mono-num mt-0.5 text-[11px] text-slate-400">
                           {p.barcode ?? 'No barcode'} · {p.activeBatchCount}{' '}
@@ -745,6 +759,7 @@ export function StockOutTab({
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-xs font-semibold text-slate-900">{p.name}</span>
                               <SizeColorBadges size={p.size} color={p.color} />
+                              <LocationBadge location={p.location} />
                             </div>
                             <div className="font-mono-num text-[11px] text-slate-400">
                               {p.barcode ?? 'No barcode'}

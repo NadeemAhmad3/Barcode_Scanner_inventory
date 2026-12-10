@@ -83,6 +83,7 @@ export const CreateProductSchema = z.object({
   name: z.string().trim().min(1, 'Product name is required').max(255),
   size: z.string().trim().max(32).nullable().optional(),
   color: z.string().trim().max(64).nullable().optional(),
+  location: z.string().trim().max(128).nullable().optional(),
   lowStockThreshold: z.number().int().min(0).max(MAX_QTY).default(5),
   sellingPrice: z.number().nonnegative().max(MAX_PRICE).nullable().optional(),
   openingQuantity: z.number().int().min(0).max(MAX_QTY).optional().default(0),
@@ -165,6 +166,7 @@ export const UpdateProductSchema = z.object({
   name: z.string().trim().min(1).max(255).optional(),
   size: z.string().trim().max(32).nullable().optional(),
   color: z.string().trim().max(64).nullable().optional(),
+  location: z.string().trim().max(128).nullable().optional(),
   lowStockThreshold: z.number().int().min(0).optional(),
   sellingPrice: z.number().nonnegative().nullable().optional(),
   isActive: z.boolean().optional(),
@@ -196,6 +198,7 @@ export interface ProductSummary {
   name: string;
   size: string | null;
   color: string | null;
+  location: string | null;
   lowStockThreshold: number;
   sellingPrice: number | null;
   isActive: boolean;

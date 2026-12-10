@@ -27,6 +27,7 @@ productsRouter.get(
   asyncHandler(async (req, res) => {
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
     const size = typeof req.query.size === 'string' ? req.query.size.trim() : '';
+    const location = typeof req.query.location === 'string' ? req.query.location.trim() : '';
     const includeInactive = req.query.includeInactive === 'true';
 
     const conditions: string[] = [];
@@ -39,9 +40,15 @@ productsRouter.get(
       conditions.push('p.size = ?');
       params.push(size);
     }
+    if (location && location !== 'ALL') {
+      conditions.push('p.location = ?');
+      params.push(location);
+    }
     if (search) {
-      conditions.push('(p.name LIKE ? OR p.barcode LIKE ? OR p.size LIKE ? OR p.color LIKE ?)');
-      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+      conditions.push(
+        '(p.name LIKE ? OR p.barcode LIKE ? OR p.size LIKE ? OR p.color LIKE ? OR p.location LIKE ?)',
+      );
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -148,15 +155,17 @@ productsRouter.post(
 
           const sizeVal = data.size?.trim() ? data.size.trim() : null;
           const colorVal = data.color?.trim() ? data.color.trim() : null;
+          const locationVal = data.location?.trim() ? data.location.trim() : null;
 
           const [prodResult] = await conn.query<mysql.ResultSetHeader>(
-            `INSERT INTO products (barcode, name, size, color, low_stock_threshold, selling_price, is_active, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, TRUE, ?, ?)`,
+            `INSERT INTO products (barcode, name, size, color, location, low_stock_threshold, selling_price, is_active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, TRUE, ?, ?)`,
             [
               barcode,
               data.name,
               sizeVal,
               colorVal,
+              locationVal,
               data.lowStockThreshold,
               data.sellingPrice ?? null,
               now,
@@ -278,6 +287,10 @@ productsRouter.patch(
       if (parsed.data.color !== undefined) {
         updates.push('color = ?');
         params.push(parsed.data.color?.trim() ? parsed.data.color.trim() : null);
+      }
+      if (parsed.data.location !== undefined) {
+        updates.push('location = ?');
+        params.push(parsed.data.location?.trim() ? parsed.data.location.trim() : null);
       }
       if (parsed.data.lowStockThreshold !== undefined) {
         updates.push('low_stock_threshold = ?');

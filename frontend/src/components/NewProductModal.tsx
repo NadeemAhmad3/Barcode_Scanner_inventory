@@ -1,16 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { PackagePlus, ScanBarcode, Sparkles, X } from 'lucide-react';
 import { STANDARD_SIZES, type ProductSummary } from '../shared.ts';
 import { api, ApiError } from '../api.ts';
+import { LocationCombobox, collectAvailableLocations } from './SizeSelector.tsx';
 
 interface NewProductModalProps {
   initialBarcode?: string;
+  products?: readonly ProductSummary[];
   onClose: () => void;
   onCreated: (product: ProductSummary) => void;
 }
 
 export function NewProductModal({
   initialBarcode = '',
+  products = [],
   onClose,
   onCreated,
 }: NewProductModalProps) {
@@ -20,6 +23,8 @@ export function NewProductModal({
   const [sizeOption, setSizeOption] = useState<string>('M');
   const [customSize, setCustomSize] = useState('');
   const [color, setColor] = useState('');
+  const [location, setLocation] = useState('');
+  const locationOptions = useMemo(() => collectAvailableLocations(products), [products]);
   const [lowStockThreshold, setLowStockThreshold] = useState('5');
   const [sellingPrice, setSellingPrice] = useState('');
   const [openingQuantity, setOpeningQuantity] = useState('0');
@@ -55,6 +60,7 @@ export function NewProductModal({
         name: name.trim(),
         size: resolvedSize,
         color: color.trim() || null,
+        location: location.trim() || null,
         lowStockThreshold: Number(lowStockThreshold) || 0,
         sellingPrice: sellingPrice.trim() ? Number(sellingPrice) : null,
         openingQuantity: Number(openingQuantity) || 0,
@@ -170,6 +176,20 @@ export function NewProductModal({
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/15"
               />
             </div>
+          </div>
+
+          {/* Storage Location */}
+          <div>
+            <label htmlFor="np-location" className="block text-xs font-semibold text-slate-700">
+              Location <span className="font-normal text-slate-400">(Optional)</span>
+            </label>
+            <LocationCombobox
+              id="np-location"
+              value={location}
+              onChange={setLocation}
+              options={locationOptions}
+              className="mt-1.5"
+            />
           </div>
 
           {/* Barcode with Clear Segmented Switch */}
