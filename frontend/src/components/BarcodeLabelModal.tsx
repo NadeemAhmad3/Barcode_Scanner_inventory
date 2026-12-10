@@ -137,11 +137,13 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '76mm';
+    iframe.style.height = '51mm';
+    iframe.style.opacity = '0';
     iframe.style.border = '0';
+    iframe.style.pointerEvents = 'none';
     iframe.setAttribute('aria-hidden', 'true');
     document.body.appendChild(iframe);
 
@@ -163,18 +165,17 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
       iframe.remove();
     };
     win.onafterprint = cleanup;
-    setTimeout(() => {
-      win.focus();
-      win.print();
-      setTimeout(cleanup, 60_000);
-    }, 60);
+    // Call print() synchronously inside the click handler so iOS Safari / Android Chrome preserve user gesture activation.
+    win.focus();
+    win.print();
+    setTimeout(cleanup, 60_000);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-xs sm:p-4">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70">
               <ScanBarcode className="h-4 w-4" />
@@ -195,8 +196,8 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
         </div>
 
         {/* Sticker Preview Stage: Barcode on Top, Title & Size on Bottom */}
-        <div className="bg-slate-50/70 px-6 py-6">
-          <div className="mx-auto flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-5 text-center shadow-xs">
+        <div className="bg-slate-50/70 px-4 py-5 sm:px-6 sm:py-6">
+          <div className="mx-auto flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-center shadow-xs sm:px-6 sm:py-5">
             {code && !barcodeError ? (
               <svg ref={svgRef} className="max-w-full" aria-label={`Barcode ${code}`} />
             ) : barcodeError ? (
@@ -224,7 +225,7 @@ export function BarcodeLabelModal({ product, onClose }: BarcodeLabelModalProps) 
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between border-t border-slate-100 bg-white px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3.5 sm:px-6 sm:py-4">
           <span className="font-mono-num rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             CODE-128
           </span>

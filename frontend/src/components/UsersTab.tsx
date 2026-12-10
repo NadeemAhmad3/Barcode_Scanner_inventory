@@ -78,7 +78,63 @@ export function UsersTab({ currentAdminId }: UsersTabProps) {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card List */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-xs text-slate-400">Loading users...</div>
+          ) : (
+            admins.map((a) => (
+              <div key={a.id} className="space-y-2.5 px-4 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200/70">
+                      {a.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-900">
+                        <span className="truncate text-xs">{a.name}</span>
+                        {a.id === currentAdminId && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      <div className="truncate text-[11px] text-slate-400">{a.email}</div>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      a.isActive
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    <ShieldCheck className="h-3 w-3" />
+                    {a.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <span className="font-mono-num">
+                    Added {new Date(a.createdAt).toLocaleDateString()}
+                  </span>
+                  {a.id !== currentAdminId && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(a)}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                    >
+                      {a.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <tr>

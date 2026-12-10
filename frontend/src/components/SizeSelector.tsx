@@ -382,7 +382,7 @@ export function InlineLocationEditor({
           options={options}
           placeholder="Rack / Shelf / Bin (any language)..."
           onCommit={(val) => void saveLocation(val)}
-          className="min-w-[210px] flex-1 sm:max-w-xs"
+          className="min-w-0 w-full sm:min-w-[210px] sm:flex-1 sm:max-w-xs"
         />
         {isDirty && (
           <button

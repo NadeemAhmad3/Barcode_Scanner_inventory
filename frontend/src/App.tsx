@@ -232,7 +232,19 @@ export function App() {
               )}
               <div className="min-w-0">
                 <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                  {headerInfo.title}
+                  {activePage === 'profile' ? (
+                    <>
+                      <span className="sm:hidden">Profile</span>
+                      <span className="hidden sm:inline">{headerInfo.title}</span>
+                    </>
+                  ) : activePage === 'users' ? (
+                    <>
+                      <span className="sm:hidden">Users</span>
+                      <span className="hidden sm:inline">{headerInfo.title}</span>
+                    </>
+                  ) : (
+                    headerInfo.title
+                  )}
                 </h1>
                 <p className="hidden text-xs text-slate-500 sm:block">
                   {headerInfo.subtitle}
