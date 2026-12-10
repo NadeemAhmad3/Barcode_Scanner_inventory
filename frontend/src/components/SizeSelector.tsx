@@ -277,28 +277,56 @@ export function LocationCombobox({
         />
       </div>
 
-      {open && filtered.length > 0 && (
-        <ul className="absolute z-40 mt-1 max-h-44 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-          {filtered.map((opt) => (
-            <li key={opt}>
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  onChange(opt);
-                  setOpen(false);
-                  onCommit?.(opt);
-                }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800"
-              >
-                <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
-                <span dir="auto" className="truncate">
-                  {opt}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {open && (filtered.length > 0 || value.trim()) && (
+        <div className="absolute z-40 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+          <ul className="max-h-48 overflow-y-auto py-1 [scrollbar-width:thin]">
+            {filtered.slice(0, 8).map((opt) => (
+              <li key={opt}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onChange(opt);
+                    setOpen(false);
+                    onCommit?.(opt);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800"
+                >
+                  <MapPin className="h-3 w-3 shrink-0 text-slate-400" />
+                  <span dir="auto" className="truncate">
+                    {opt}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {value.trim() &&
+              !options.some((o) => o.toLowerCase() === value.trim().toLowerCase()) && (
+                <li className="border-t border-slate-100">
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      const next = value.trim();
+                      onChange(next);
+                      setOpen(false);
+                      onCommit?.(next);
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                  >
+                    <MapPin className="h-3 w-3 shrink-0 text-emerald-600" />
+                    <span dir="auto" className="truncate">
+                      Use &ldquo;{value.trim()}&rdquo;
+                    </span>
+                  </button>
+                </li>
+              )}
+          </ul>
+          {filtered.length > 8 && (
+            <div className="border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[10px] font-medium text-slate-400">
+              Showing 8 of {filtered.length} locations — type to filter
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
